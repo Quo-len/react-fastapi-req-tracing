@@ -1,0 +1,82 @@
+from pydantic import BaseModel, Field, ConfigDict
+from typing import List, Optional
+from datetime import datetime
+
+class UserBase(BaseModel):
+    username: str
+
+class UserCreate(UserBase):
+    password: str
+
+class UserOut(UserBase):
+    id: str = Field(alias="_id")
+    is_active: bool
+
+    model_config = ConfigDict(populate_by_name=True)
+
+class ProjectBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+
+class ProjectCreate(ProjectBase):
+    pass
+
+class ProjectOut(ProjectBase):
+    id: str = Field(alias="_id")
+    owner_id: str
+    created_at: datetime
+
+    model_config = ConfigDict(populate_by_name=True)
+
+class RequirementBase(BaseModel):
+    custom_id: str
+    text: str
+    file_name: str
+
+class RequirementCreate(RequirementBase):
+    project_id: str
+
+class RequirementOut(RequirementBase):
+    id: str = Field(alias="_id")
+    project_id: str
+
+    model_config = ConfigDict(populate_by_name=True)
+
+class LinkBase(BaseModel):
+    source_id: str
+    target_id: str
+    similarity_score: float
+    method: str
+    is_manual: bool = False
+    experiment_id: Optional[str] = None
+
+class LinkCreate(LinkBase):
+    pass
+
+class LinkOut(LinkBase):
+    id: str = Field(alias="_id")
+
+    model_config = ConfigDict(populate_by_name=True)
+
+class ExperimentBase(BaseModel):
+    method: str
+    threshold: float
+
+class ExperimentCreate(ExperimentBase):
+    project_id: str
+    execution_time: float
+
+class ExperimentOut(ExperimentBase):
+    id: str = Field(alias="_id")
+    project_id: str
+    execution_time: float
+    created_at: datetime
+
+    model_config = ConfigDict(populate_by_name=True)
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    username: Optional[str] = None

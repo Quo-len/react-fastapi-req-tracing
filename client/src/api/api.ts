@@ -1,0 +1,40 @@
+import axios from 'axios';
+
+const API_URL = 'http://localhost:8000';
+
+const api = axios.create({
+  baseURL: API_URL,
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export const authApi = {
+  login: (data: any) => api.post('/auth/login', new URLSearchParams(data)),
+  register: (data: any) => api.post('/auth/register', data),
+};
+
+export const projectApi = {
+  getProjects: () => api.get('/projects/'),
+  getProject: (id: string) => api.get(`/projects/${id}`),
+  createProject: (data: any) => api.post('/projects/', data),
+  uploadArtifacts: (id: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post(`/projects/${id}/upload`, formData);
+  },
+  getRequirements: (id: string) => api.get(`/projects/${id}/requirements`),
+};
+
+export const tracingApi = {
+  runTracing: (id: string, params: any) => api.post(`/tracing/${id}/run`, null, { params }),
+  getLinks: (id: string, experimentId?: string) => api.get(`/tracing/${id}/links`, { params: { experiment_id: experimentId } }),
+  getExperiments: (id: string) => api.get(`/tracing/${id}/experiments`),
+  addManualLink: (id: string, data: any) => api.post(`/tracing/${id}/links/manual`, data),
+  deleteLink: (projectId: string, linkId: string) => api.delete(`/tracing/${projectId}/links/${linkId}`),
+};

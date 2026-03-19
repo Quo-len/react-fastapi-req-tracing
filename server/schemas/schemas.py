@@ -1,15 +1,18 @@
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional
+from pydantic import BaseModel, Field, ConfigDict, BeforeValidator
+from typing import List, Optional, Annotated
 from datetime import datetime
+
+# Custom type to handle MongoDB ObjectId conversion to string
+PyObjectId = Annotated[str, BeforeValidator(str)]
 
 class UserBase(BaseModel):
     username: str
 
 class UserCreate(UserBase):
-    password: str
+    password: str = Field(..., min_length=8, max_length=72)
 
 class UserOut(UserBase):
-    id: str = Field(alias="_id")
+    id: PyObjectId = Field(alias="_id")
     is_active: bool
 
     model_config = ConfigDict(populate_by_name=True)
@@ -22,7 +25,7 @@ class ProjectCreate(ProjectBase):
     pass
 
 class ProjectOut(ProjectBase):
-    id: str = Field(alias="_id")
+    id: PyObjectId = Field(alias="_id")
     owner_id: str
     created_at: datetime
 
@@ -37,7 +40,7 @@ class RequirementCreate(RequirementBase):
     project_id: str
 
 class RequirementOut(RequirementBase):
-    id: str = Field(alias="_id")
+    id: PyObjectId = Field(alias="_id")
     project_id: str
 
     model_config = ConfigDict(populate_by_name=True)
@@ -54,7 +57,7 @@ class LinkCreate(LinkBase):
     pass
 
 class LinkOut(LinkBase):
-    id: str = Field(alias="_id")
+    id: PyObjectId = Field(alias="_id")
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -67,7 +70,7 @@ class ExperimentCreate(ExperimentBase):
     execution_time: float
 
 class ExperimentOut(ExperimentBase):
-    id: str = Field(alias="_id")
+    id: PyObjectId = Field(alias="_id")
     project_id: str
     execution_time: float
     created_at: datetime

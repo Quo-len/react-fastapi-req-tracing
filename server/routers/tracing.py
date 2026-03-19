@@ -21,15 +21,7 @@ async def run_tracing(project_id: str, method: str, threshold: float, db=Depends
         raise HTTPException(status_code=400, detail="Not enough requirements to trace")
     
     # Convert dicts to models for the tracing logic
-    reqs = []
-    for r in reqs_data:
-        reqs.append(Requirement(
-            _id=r["_id"],
-            custom_id=r["custom_id"],
-            text=r["text"],
-            project_id=r["project_id"],
-            file_name=r["file_name"]
-        ))
+    reqs = [Requirement(**r) for r in reqs_data]
         
     links_data = []
     execution_time = 0

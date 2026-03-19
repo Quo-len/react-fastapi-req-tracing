@@ -4,7 +4,7 @@ import { projectApi, tracingApi } from '../api/api';
 import Graph from '../components/Graph';
 import TraceabilityMatrix from '../components/Matrix';
 import { MarkerType } from 'reactflow';
-import { Upload, Play, Download, BarChart2, Table as TableIcon, Share2 } from 'lucide-react';
+import { Upload, Play, Download, BarChart2, Table as TableIcon, Share2, Trash2, Edit2, Check, X, Plus } from 'lucide-react';
 
 const ProjectDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -16,6 +16,14 @@ const ProjectDetails: React.FC = () => {
   const [threshold, setThreshold] = useState(0.5);
   const [view, setView] = useState<'graph' | 'matrix' | 'stats'>('graph');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
+  
+  // Requirement Editing & Manual Adding State
+  const [editingReqId, setEditingId] = useState<string | null>(null);
+  const [editReqText, setEditReqText] = useState('');
+  const [editReqCustomId, setEditReqCustomId] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newReqText, setNewReqText] = useState('');
+  const [newReqCustomId, setNewReqCustomId] = useState('');
 
   useEffect(() => {
     if (id) {
@@ -58,6 +66,24 @@ const ProjectDetails: React.FC = () => {
     }
   };
 
+  const handleAddManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newReqText.strip()) return;
+    try {
+      await projectApi.createRequirement(id!, { 
+        text: newReqText, 
+        custom_id: newReqCustomId || `REQ-${requirements.length + 1}`,
+        file_name: 'Manual'
+      });
+      setNewReqText('');
+      setNewReqCustomId('');
+      setShowAddForm(false);
+      fetchData();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const handleExport = () => {
     window.open(`http://localhost:8000/export/${id}/csv`, '_blank');
   };
@@ -75,6 +101,37 @@ const ProjectDetails: React.FC = () => {
       fetchData();
     } catch (err) {
       alert('Дія не вдалася');
+    }
+  };
+
+  const handleDeleteReq = async (reqId: string) => {
+    if (window.confirm('Видалити цю вимогу та всі її зв\'язки?')) {
+      try {
+        await projectApi.deleteRequirement(id!, reqId);
+        fetchData();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const startEditReq = (r: any) => {
+    setEditingId(r._id);
+    setEditReqText(r.text);
+    setEditReqCustomId(r.custom_id);
+  };
+
+  const handleUpdateReq = async () => {
+    try {
+      await projectApi.updateRequirement(id!, editingReqId!, { 
+        text: editReqText, 
+        custom_id: editReqCustomId,
+        file_name: 'Updated'
+      });
+      setEditingId(null);
+      fetchData();
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -99,16 +156,16 @@ const ProjectDetails: React.FC = () => {
     }));
   }, [links]);
 
-  if (!project) return <div className="flex justify-center mt-20 italic">Завантаження...</div>;
+  if (!project) return <div className="flex justify-center mt-20 italic text-blue-600">Завантаження...</div>;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start bg-white p-6 rounded-lg shadow-sm border border-gray-100">
-        <div>
+        <div className="flex-1">
           <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
-          <p className="text-gray-500 mt-1">{project.description || 'Без опису'}</p>
+          <p className="text-gray-500 mt-1 max-w-2xl">{project.description || 'Без опису'}</p>
         </div>
-        <button onClick={handleExport} className="mt-4 md:mt-0 flex items-center gap-2 bg-gray-100 hover:bg-gray-200 p-2 px-4 rounded transition font-medium">
+        <button onClick={handleExport} className="mt-4 md:mt-0 flex items-center gap-2 bg-gray-100 hover:bg-gray-200 p-2 px-4 rounded transition font-medium text-gray-700">
           <Download size={18} /> Експорт CSV
         </button>
       </div>
@@ -116,22 +173,22 @@ const ProjectDetails: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-            <div className="flex gap-4 mb-4 border-b overflow-x-auto">
+            <div className="flex gap-4 mb-4 border-b overflow-x-auto scrollbar-hide">
               <button 
                 onClick={() => setView('graph')} 
-                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition ${view === 'graph' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
+                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'graph' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
               >
                 <Share2 size={18} /> Граф
               </button>
               <button 
                 onClick={() => setView('matrix')} 
-                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition ${view === 'matrix' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
+                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'matrix' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
               >
                 <TableIcon size={18} /> Матриця
               </button>
               <button 
                 onClick={() => setView('stats')} 
-                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition ${view === 'stats' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
+                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'stats' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
               >
                 <BarChart2 size={18} /> Статистика
               </button>
@@ -160,11 +217,6 @@ const ProjectDetails: React.FC = () => {
                           <td className="px-4 py-2 text-sm text-gray-500">{links.filter(l => l.experiment_id === e._id).length}</td>
                         </tr>
                       ))}
-                      {experiments.length === 0 && (
-                        <tr>
-                          <td colSpan={4} className="px-4 py-8 text-center text-gray-500 italic">Експериментів ще не проводилось</td>
-                        </tr>
-                      )}
                     </tbody>
                   </table>
                 </div>
@@ -176,15 +228,18 @@ const ProjectDetails: React.FC = () => {
         <div className="space-y-6">
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800"><Upload size={20} /> Завантажити артефакти</h2>
-            <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 text-center hover:border-blue-300 transition cursor-pointer relative">
+            <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 text-center hover:border-blue-300 transition-colors cursor-pointer relative">
               <input 
                 type="file" 
                 onChange={(e) => setUploadFile(e.target.files ? e.target.files[0] : null)} 
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               />
-              <p className="text-sm text-gray-500">
-                {uploadFile ? uploadFile.name : 'Натисніть або перетягніть файл (.txt)'}
-              </p>
+              <div className="flex flex-col items-center">
+                <Upload className="text-gray-400 mb-2" size={32} />
+                <p className="text-sm text-gray-500">
+                  {uploadFile ? uploadFile.name : 'Натисніть або перетягніть файл (.txt)'}
+                </p>
+              </div>
             </div>
             <button 
               onClick={handleUpload} 
@@ -237,18 +292,90 @@ const ProjectDetails: React.FC = () => {
       </div>
 
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
-        <h2 className="text-xl font-bold mb-4 text-gray-800">Деталі вимог</h2>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+            <span>Деталі вимог</span>
+            <span className="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{requirements.length}</span>
+          </h2>
+          <button 
+            onClick={() => setShowAddForm(!showAddForm)} 
+            className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
+          >
+            <Plus size={16} /> Додати вимогу
+          </button>
+        </div>
+
+        {showAddForm && (
+          <form onSubmit={handleAddManual} className="mb-6 p-6 border-2 border-blue-100 rounded-xl bg-blue-50/20 space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="md:col-span-1">
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">ID (опційно)</label>
+                <input 
+                  className="w-full border p-2 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500" 
+                  placeholder="напр. REQ-001"
+                  value={newReqCustomId} 
+                  onChange={e => setNewReqCustomId(e.target.value)} 
+                />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Текст вимоги</label>
+                <input 
+                  className="w-full border p-2 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500" 
+                  placeholder="Введіть зміст вимоги..."
+                  value={newReqText} 
+                  onChange={e => setNewReqText(e.target.value)} 
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowAddForm(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-medium">Скасувати</button>
+              <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-sm transition">Зберегти вимогу</button>
+            </div>
+          </form>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {requirements.map((r) => (
-            <div key={r._id} className="p-4 border border-gray-100 rounded-lg hover:border-blue-300 hover:bg-blue-50 transition group shadow-sm bg-white">
-              <div className="font-bold text-blue-600 mb-2 flex justify-between items-center">
-                <span>{r.custom_id}</span>
-                <span className="text-[10px] text-gray-400 font-normal">{r.file_name}</span>
-              </div>
-              <div className="text-sm text-gray-700 leading-relaxed">{r.text}</div>
+            <div key={r._id} className="p-4 border border-gray-100 rounded-lg hover:border-blue-200 hover:bg-blue-50/30 transition-all group shadow-sm bg-white relative flex flex-col justify-between">
+              {editingReqId === r._id ? (
+                <div className="space-y-2">
+                  <input 
+                    className="w-full border p-1.5 text-sm font-bold rounded bg-white" 
+                    value={editReqCustomId} 
+                    onChange={e => setEditReqCustomId(e.target.value)} 
+                  />
+                  <textarea 
+                    className="w-full border p-1.5 text-sm rounded h-28 bg-white" 
+                    value={editReqText} 
+                    onChange={e => setEditReqText(e.target.value)} 
+                  />
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button onClick={handleUpdateReq} className="flex items-center gap-1 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold"><Check size={14}/> Зберегти</button>
+                    <button onClick={() => setEditingId(null)} className="flex items-center gap-1 bg-gray-200 text-gray-700 px-3 py-1 rounded text-xs font-bold"><X size={14}/> Скасувати</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => startEditReq(r)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-white rounded shadow-sm border border-transparent hover:border-blue-100 transition" title="Редагувати">
+                      <Edit2 size={14} />
+                    </button>
+                    <button onClick={() => handleDeleteReq(r._id)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-white rounded shadow-sm border border-transparent hover:border-red-100 transition" title="Видалити">
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                  <div>
+                    <div className="font-bold text-blue-600 mb-2 flex justify-between items-center pr-10">
+                      <span>{r.custom_id}</span>
+                    </div>
+                    <div className="text-sm text-gray-700 leading-relaxed line-clamp-4 group-hover:line-clamp-none transition-all">{r.text}</div>
+                  </div>
+                </>
+              )}
             </div>
           ))}
-          {requirements.length === 0 && <p className="text-gray-500 italic col-span-full">Вимог поки не завантажено.</p>}
+          {requirements.length === 0 && <p className="text-gray-500 italic col-span-full py-10 text-center bg-gray-50 rounded-xl border border-dashed border-gray-200">Вимог поки не завантажено.</p>}
         </div>
       </div>
     </div>

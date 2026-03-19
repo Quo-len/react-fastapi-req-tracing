@@ -23,12 +23,16 @@ export const projectApi = {
   getProjects: () => api.get('/projects/'),
   getProject: (id: string) => api.get(`/projects/${id}`),
   createProject: (data: any) => api.post('/projects/', data),
+  updateProject: (id: string, data: any) => api.put(`/projects/${id}`, data),
+  deleteProject: (id: string) => api.delete(`/projects/${id}`),
   uploadArtifacts: (id: string, file: File) => {
     const formData = new FormData();
     formData.append('file', file);
     return api.post(`/projects/${id}/upload`, formData);
   },
   getRequirements: (id: string) => api.get(`/projects/${id}/requirements`),
+  updateRequirement: (projectId: string, reqId: string, data: any) => api.put(`/projects/${projectId}/requirements/${reqId}`, data),
+  deleteRequirement: (projectId: string, reqId: string) => api.delete(`/projects/${projectId}/requirements/${reqId}`),
 };
 
 export const tracingApi = {
@@ -38,3 +42,5 @@ export const tracingApi = {
   addManualLink: (id: string, data: any) => api.post(`/tracing/${id}/links/manual`, data),
   deleteLink: (projectId: string, linkId: string) => api.delete(`/tracing/${projectId}/links/${linkId}`),
 };
+
+export default api;

@@ -30,8 +30,10 @@ async def run_tracing(project_id: str, method: str, threshold: float, db=Depends
         links_data, execution_time = tracing.lexical_trace(reqs, threshold)
     elif method == "TF-IDF":
         links_data, execution_time = tracing.tfidf_trace(reqs, threshold)
-    elif method == "Semantic":
-        links_data, execution_time = tracing.semantic_trace(reqs, threshold)
+    elif method == "LSA":
+        links_data, execution_time = tracing.lsa_trace(reqs, threshold)
+    elif method == "BERT":
+        links_data, execution_time = tracing.bert_trace(reqs, threshold)
     else:
         raise HTTPException(status_code=400, detail="Invalid tracing method")
         
@@ -114,3 +116,20 @@ async def delete_link(project_id: str, link_id: str, db=Depends(get_db), current
 async def get_experiments(project_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
     exps = await db["experiments"].find({"project_id": project_id}).to_list(length=100)
     return exps
+
+@router.delete("/{project_id}/experiments/{experiment_id}")
+async def delete_experiment(project_id: str, experiment_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
+    # Verify project access
+    project = await db["projects"].find_one({"_id": ObjectId(project_id), "owner_id": str(current_user["_id"])})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+        
+    # Delete experiment
+    result = await db["experiments"].delete_one({"_id": ObjectId(experiment_id), "project_id": project_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+        
+    # Delete associated links
+    await db["links"].delete_many({"experiment_id": experiment_id})
+    
+    return {"message": "Експеримент та пов'язані зв'язки видалено"}

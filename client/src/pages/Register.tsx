@@ -10,11 +10,19 @@ const Register: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password.length < 8) {
+      setError('Пароль повинен містити не менше 8 символів');
+      return;
+    }
     try {
       await authApi.register({ username, password });
       navigate('/login');
-    } catch (err) {
-      setError('Помилка реєстрації. Можливо, це ім’я користувача вже зайняте.');
+    } catch (err: any) {
+      if (err.response?.status === 422) {
+        setError('Некоректні дані. Перевірте довжину пароля (мін. 8 символів)');
+      } else {
+        setError('Помилка реєстрації. Можливо, це ім’я користувача вже зайняте.');
+      }
     }
   };
 

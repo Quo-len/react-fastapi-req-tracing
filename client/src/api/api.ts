@@ -31,6 +31,7 @@ export const projectApi = {
     return api.post(`/projects/${id}/upload`, formData);
   },
   getRequirements: (id: string) => api.get(`/projects/${id}/requirements`),
+  deleteRequirements: (id: string) => api.delete(`/projects/${id}/requirements`),
   updateRequirement: (projectId: string, reqId: string, data: any) => api.put(`/projects/${projectId}/requirements/${reqId}`, data),
   deleteRequirement: (projectId: string, reqId: string) => api.delete(`/projects/${projectId}/requirements/${reqId}`),
 };
@@ -39,6 +40,7 @@ export const tracingApi = {
   runTracing: (id: string, params: any) => api.post(`/tracing/${id}/run`, null, { params }),
   getLinks: (id: string, experimentId?: string) => api.get(`/tracing/${id}/links`, { params: { experiment_id: experimentId } }),
   getExperiments: (id: string) => api.get(`/tracing/${id}/experiments`),
+  deleteExperiment: (projectId: string, experimentId: string) => api.delete(`/tracing/${projectId}/experiments/${experimentId}`),
   addManualLink: (id: string, data: any) => api.post(`/tracing/${id}/links/manual`, data),
   deleteLink: (projectId: string, linkId: string) => api.delete(`/tracing/${projectId}/links/${linkId}`),
 };

@@ -152,15 +152,22 @@ async def update_requirement(project_id: str, req_id: str, req_update: schemas.R
     updated_req = await db["requirements"].find_one({"_id": ObjectId(req_id)})
     return updated_req
 
-@router.delete("/{project_id}/requirements/{req_id}")
-async def delete_requirement(project_id: str, req_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
+@router.delete("/{project_id}/requirements")
+async def delete_all_requirements(project_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
+    # Verify project ownership
     project = await db["projects"].find_one({"_id": ObjectId(project_id), "owner_id": str(current_user["_id"])})
     if not project:
         raise HTTPException(status_code=404, detail="Проєкт не знайдено")
         
-    result = await db["requirements"].delete_one({"_id": ObjectId(req_id), "project_id": project_id})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Вимогу не знайдено")
+    # Get all requirement IDs for this project to delete associated links
+    reqs = await db["requirements"].find({"project_id": project_id}).to_list(length=None)
+    req_ids = [str(r["_id"]) for r in reqs]
+    
+    # Delete all requirements
+    await db["requirements"].delete_many({"project_id": project_id})
+    
+    # Delete all links associated with these requirements
+    if req_ids:
+        await db["links"].delete_many({"$or": [{"source_id": {"$in": req_ids}}, {"target_id": {"$in": req_ids}}]})
         
-    await db["links"].delete_many({"$or": [{"source_id": req_id}, {"target_id": req_id}]})
-    return {"message": "Вимогу та її зв'язки видалено"}
+    return {"message": "Усі вимоги та їх зв'язки видалено"}

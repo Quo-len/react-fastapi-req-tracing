@@ -135,11 +135,33 @@ const ProjectDetails: React.FC = () => {
     }
   };
 
+  const handleDeleteAllRequirements = async () => {
+    if (window.confirm('Ви впевнені, що хочете видалити УСІ вимоги цього проєкту? Цю дію неможливо скасувати.')) {
+      try {
+        await projectApi.deleteRequirements(id!);
+        fetchData();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleDeleteExperiment = async (expId: string) => {
+    if (window.confirm('Видалити цей експеримент та всі його результати?')) {
+      try {
+        await tracingApi.deleteExperiment(id!, expId);
+        fetchData();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
   const nodes = useMemo(() => {
     return requirements.map((r) => ({
       id: r._id,
       data: { label: r.custom_id },
-      position: { x: Math.random() * 800, y: Math.random() * 600 },
+      position: { x: 0, y: 0 }, // Position handled by Graph component's auto-layout
       style: { background: '#fff', border: '1px solid #3b82f6', borderRadius: '5px', padding: '10px' }
     }));
   }, [requirements]);
@@ -210,11 +232,20 @@ const ProjectDetails: React.FC = () => {
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                       {experiments.map(e => (
-                        <tr key={e._id} className="hover:bg-gray-50">
+                        <tr key={e._id} className="hover:bg-gray-50 group">
                           <td className="px-4 py-2 text-sm text-gray-900">{e.method}</td>
                           <td className="px-4 py-2 text-sm text-gray-500">{e.threshold}</td>
                           <td className="px-4 py-2 text-sm text-gray-500">{e.execution_time.toFixed(4)}</td>
-                          <td className="px-4 py-2 text-sm text-gray-500">{links.filter(l => l.experiment_id === e._id).length}</td>
+                          <td className="px-4 py-2 text-sm text-gray-500 flex justify-between items-center">
+                            <span>{links.filter(l => l.experiment_id === e._id).length}</span>
+                            <button 
+                              onClick={() => handleDeleteExperiment(e._id)} 
+                              className="text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity p-1"
+                              title="Видалити експеримент"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -262,7 +293,8 @@ const ProjectDetails: React.FC = () => {
                 >
                   <option value="Lexical">Лексичний збіг</option>
                   <option value="TF-IDF">TF-IDF аналіз</option>
-                  <option value="Semantic">Семантичний (MiniLM)</option>
+                  <option value="LSA">LSA (латентно-семантичний)</option>
+                  <option value="BERT">BERT (семантичний трансформер)</option>
                 </select>
               </div>
               <div>
@@ -297,12 +329,22 @@ const ProjectDetails: React.FC = () => {
             <span>Деталі вимог</span>
             <span className="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{requirements.length}</span>
           </h2>
-          <button 
-            onClick={() => setShowAddForm(!showAddForm)} 
-            className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
-          >
-            <Plus size={16} /> Додати вимогу
-          </button>
+          <div className="flex gap-2">
+            {requirements.length > 0 && (
+              <button 
+                onClick={handleDeleteAllRequirements}
+                className="flex items-center gap-1 text-sm bg-red-50 text-red-600 p-2 px-3 rounded-lg hover:bg-red-100 transition font-bold"
+              >
+                <Trash2 size={16} /> Видалити всі
+              </button>
+            )}
+            <button 
+              onClick={() => setShowAddForm(!showAddForm)} 
+              className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
+            >
+              <Plus size={16} /> Додати вимогу
+            </button>
+          </div>
         </div>
 
         {showAddForm && (

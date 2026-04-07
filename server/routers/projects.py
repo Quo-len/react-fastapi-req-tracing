@@ -171,3 +171,34 @@ async def delete_all_requirements(project_id: str, db=Depends(get_db), current_u
         await db["links"].delete_many({"$or": [{"source_id": {"$in": req_ids}}, {"target_id": {"$in": req_ids}}]})
         
     return {"message": "Усі вимоги та їх зв'язки видалено"}
+
+@router.delete("/{project_id}/requirements/batch")
+async def delete_requirements_batch(project_id: str, req_ids: List[str], db=Depends(get_db), current_user=Depends(get_current_user)):
+    # Verify project ownership
+    project = await db["projects"].find_one({"_id": ObjectId(project_id), "owner_id": str(current_user["_id"])})
+    if not project:
+        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        
+    # Convert string IDs to ObjectIds
+    obj_ids = [ObjectId(rid) for rid in req_ids]
+    
+    # Delete selected requirements
+    result = await db["requirements"].delete_many({"_id": {"$in": obj_ids}, "project_id": project_id})
+    
+    # Delete all links associated with these requirements
+    await db["links"].delete_many({"$or": [{"source_id": {"$in": req_ids}}, {"target_id": {"$in": req_ids}}]})
+        
+    return {"message": f"Видалено {result.deleted_count} вимог та їх зв'язки"}
+
+@router.delete("/{project_id}/requirements/{req_id}")
+async def delete_requirement(project_id: str, req_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
+    project = await db["projects"].find_one({"_id": ObjectId(project_id), "owner_id": str(current_user["_id"])})
+    if not project:
+        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        
+    result = await db["requirements"].delete_one({"_id": ObjectId(req_id), "project_id": project_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Вимогу не знайдено")
+        
+    await db["links"].delete_many({"$or": [{"source_id": req_id}, {"target_id": req_id}]})
+    return {"message": "Вимогу та її зв'язки видалено"}

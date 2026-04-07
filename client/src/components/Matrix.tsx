@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 interface MatrixProps {
   requirements: any[];
@@ -7,6 +7,9 @@ interface MatrixProps {
 }
 
 const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onToggleLink }) => {
+  const [hoveredRow, setHoveredRow] = useState<string | null>(null);
+  const [hoveredCol, setHoveredCol] = useState<string | null>(null);
+
   const linkMap = useMemo(() => {
     const map = new Map();
     links.forEach(l => {
@@ -17,34 +20,59 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
   }, [links]);
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
-      <table className="min-w-full border-collapse bg-white">
-        <thead>
+    <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-md max-h-[700px]">
+      <table className="min-w-full border-separate border-spacing-0 bg-white">
+        <thead className="sticky top-0 z-20">
           <tr>
-            <th className="border border-gray-200 p-3 bg-gray-50 text-xs font-bold text-gray-700 uppercase tracking-wider text-left">Вимога \ Вимога</th>
+            <th className="sticky left-0 top-0 z-30 border border-gray-200 p-4 bg-gray-100 text-xs font-black text-blue-800 uppercase tracking-widest text-center min-w-[120px] shadow-[2px_2px_5px_rgba(0,0,0,0.05)]">
+              Вимога <br/> ↓ Джерело \ Ціль →
+            </th>
             {requirements.map(r => (
-              <th key={r._id} className="border border-gray-200 p-2 rotate-90 h-32 whitespace-nowrap text-[10px] bg-gray-50 font-bold text-gray-600">
-                {r.custom_id}
+              <th 
+                key={r._id} 
+                className={`border border-gray-200 p-0 h-40 bg-gray-50 transition-colors duration-200 min-w-[40px] relative ${hoveredCol === r._id ? 'bg-blue-100' : ''}`}
+              >
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 vertical-text font-bold text-[11px] text-gray-700 tracking-tighter whitespace-nowrap" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
+                  {r.custom_id}
+                </div>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {requirements.map(r1 => (
-            <tr key={r1._id} className="hover:bg-gray-50 transition">
-              <td className="border border-gray-200 p-3 font-bold text-xs bg-gray-50 text-gray-700">{r1.custom_id}</td>
-              {requirements.map(r2 => {
+          {requirements.map((r1, rowIndex) => (
+            <tr 
+              key={r1._id} 
+              onMouseEnter={() => setHoveredRow(r1._id)}
+              onMouseLeave={() => setHoveredRow(null)}
+              className="transition-colors duration-150"
+            >
+              <td className={`sticky left-0 z-10 border border-gray-200 p-3 font-bold text-xs bg-gray-50 text-gray-800 shadow-[2px_0_5px_rgba(0,0,0,0.03)] transition-colors duration-200 ${hoveredRow === r1._id ? 'bg-blue-100' : ''}`}>
+                {r1.custom_id}
+              </td>
+              {requirements.map((r2) => {
                 const linkId = linkMap.get(`${r1._id}-${r2._id}`);
                 const hasLink = !!linkId;
                 const isSame = r1._id === r2._id;
+                
+                const isHighlighted = hoveredRow === r1._id || hoveredCol === r2._id;
+
                 return (
                   <td 
                     key={r2._id} 
+                    onMouseEnter={() => setHoveredCol(r2._id)}
+                    onMouseLeave={() => setHoveredCol(null)}
                     onClick={() => !isSame && onToggleLink(r1._id, r2._id, hasLink)}
-                    className={`border border-gray-200 p-2 text-center cursor-pointer transition-all duration-200 ${hasLink ? 'bg-blue-600 text-white font-bold' : 'text-transparent hover:bg-blue-50'} ${isSame ? 'bg-gray-200 cursor-not-allowed' : ''}`}
+                    className={`
+                      border border-gray-100 p-2 text-center cursor-pointer transition-all duration-200 text-sm font-bold
+                      ${hasLink ? 'bg-blue-600 text-white hover:bg-blue-700' : 'text-transparent hover:bg-blue-50'} 
+                      ${isSame ? 'bg-gray-100 cursor-not-allowed text-gray-300' : ''}
+                      ${!isSame && isHighlighted && !hasLink ? 'bg-blue-50/50 text-blue-300' : ''}
+                      ${!isSame && hoveredRow === r1._id && hoveredCol === r2._id ? 'ring-2 ring-inset ring-blue-400 z-10' : ''}
+                    `}
                     title={!isSame ? `${r1.custom_id} ↔ ${r2.custom_id}` : ''}
                   >
-                    {hasLink ? 'X' : '+'}
+                    {isSame ? '—' : (hasLink ? 'X' : '+')}
                   </td>
                 );
               })}
@@ -52,8 +80,8 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
           ))}
           {requirements.length === 0 && (
             <tr>
-              <td colSpan={requirements.length + 1} className="p-8 text-center text-gray-500 italic">
-                Немає даних для побудови матриці
+              <td colSpan={requirements.length + 1} className="p-12 text-center text-gray-400 italic bg-gray-50">
+                Завантажте вимоги, щоб побачити матрицю
               </td>
             </tr>
           )}

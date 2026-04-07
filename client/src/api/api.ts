@@ -31,7 +31,9 @@ export const projectApi = {
     return api.post(`/projects/${id}/upload`, formData);
   },
   getRequirements: (id: string) => api.get(`/projects/${id}/requirements`),
+  addRequirementManual: (id: string, data: any) => api.post(`/projects/${id}/requirements`, data),
   deleteRequirements: (id: string) => api.delete(`/projects/${id}/requirements`),
+  deleteRequirementsBatch: (id: string, reqIds: string[]) => api.delete(`/projects/${id}/requirements/batch`, { data: reqIds }),
   updateRequirement: (projectId: string, reqId: string, data: any) => api.put(`/projects/${projectId}/requirements/${reqId}`, data),
   deleteRequirement: (projectId: string, reqId: string) => api.delete(`/projects/${projectId}/requirements/${reqId}`),
 };
@@ -43,6 +45,7 @@ export const tracingApi = {
   deleteExperiment: (projectId: string, experimentId: string) => api.delete(`/tracing/${projectId}/experiments/${experimentId}`),
   addManualLink: (id: string, data: any) => api.post(`/tracing/${id}/links/manual`, data),
   deleteLink: (projectId: string, linkId: string) => api.delete(`/tracing/${projectId}/links/${linkId}`),
+  exportCsv: (projectId: string) => api.get(`/export/${projectId}/csv`, { responseType: 'blob' }),
 };
 
 export default api;

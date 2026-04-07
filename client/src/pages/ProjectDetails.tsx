@@ -25,6 +25,8 @@ const ProjectDetails: React.FC = () => {
   const [newReqText, setNewReqText] = useState('');
   const [newReqCustomId, setNewReqCustomId] = useState('');
 
+  const [selectedReqs, setSelectedReqs] = useState<Set<string>>(new Set());
+
   useEffect(() => {
     if (id) {
       fetchData();
@@ -41,6 +43,7 @@ const ProjectDetails: React.FC = () => {
       setRequirements(r.data);
       setExperiments(e.data);
       setLinks(l.data);
+      setSelectedReqs(new Set()); // Clear selection after fetch
     } catch (err) {
       console.error(err);
     }
@@ -68,9 +71,9 @@ const ProjectDetails: React.FC = () => {
 
   const handleAddManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newReqText.strip()) return;
+    if (!newReqText.trim()) return;
     try {
-      await projectApi.createRequirement(id!, { 
+      await projectApi.addRequirementManual(id!, { 
         text: newReqText, 
         custom_id: newReqCustomId || `REQ-${requirements.length + 1}`,
         file_name: 'Manual'
@@ -84,8 +87,19 @@ const ProjectDetails: React.FC = () => {
     }
   };
 
-  const handleExport = () => {
-    window.open(`http://localhost:8000/export/${id}/csv`, '_blank');
+  const handleExport = async () => {
+    try {
+      const response = await tracingApi.exportCsv(id!);
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `traceability_${project.name}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      alert('Помилка експорту файлу');
+    }
   };
 
   const onToggleLink = async (sourceId: string, targetId: string, exists: boolean) => {
@@ -144,6 +158,27 @@ const ProjectDetails: React.FC = () => {
         console.error(err);
       }
     }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (window.confirm(`Видалити ${selectedReqs.size} обраних вимог?`)) {
+      try {
+        await projectApi.deleteRequirementsBatch(id!, Array.from(selectedReqs));
+        fetchData();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const toggleSelect = (reqId: string) => {
+    const newSelection = new Set(selectedReqs);
+    if (newSelection.has(reqId)) {
+      newSelection.delete(reqId);
+    } else {
+      newSelection.add(reqId);
+    }
+    setSelectedReqs(newSelection);
   };
 
   const handleDeleteExperiment = async (expId: string) => {
@@ -330,6 +365,14 @@ const ProjectDetails: React.FC = () => {
             <span className="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{requirements.length}</span>
           </h2>
           <div className="flex gap-2">
+            {selectedReqs.size > 0 && (
+              <button 
+                onClick={handleDeleteSelected}
+                className="flex items-center gap-1 text-sm bg-red-600 text-white p-2 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm animate-in fade-in zoom-in duration-200"
+              >
+                <Trash2 size={16} /> Видалити обрані ({selectedReqs.size})
+              </button>
+            )}
             {requirements.length > 0 && (
               <button 
                 onClick={handleDeleteAllRequirements}
@@ -399,6 +442,14 @@ const ProjectDetails: React.FC = () => {
                 </div>
               ) : (
                 <>
+                  <div className="absolute top-2 left-2 z-10">
+                    <input 
+                      type="checkbox" 
+                      checked={selectedReqs.has(r._id)}
+                      onChange={() => toggleSelect(r._id)}
+                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    />
+                  </div>
                   <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button onClick={() => startEditReq(r)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-white rounded shadow-sm border border-transparent hover:border-blue-100 transition" title="Редагувати">
                       <Edit2 size={14} />
@@ -407,7 +458,7 @@ const ProjectDetails: React.FC = () => {
                       <Trash2 size={14} />
                     </button>
                   </div>
-                  <div>
+                  <div className="pl-6">
                     <div className="font-bold text-blue-600 mb-2 flex justify-between items-center pr-10">
                       <span>{r.custom_id}</span>
                     </div>

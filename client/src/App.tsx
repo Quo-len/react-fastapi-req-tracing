@@ -1,10 +1,11 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Projects from './pages/Projects';
 import ProjectDetails from './pages/ProjectDetails';
 import './App.css';
+import { LayoutDashboard, LogOut, Folders, Zap } from 'lucide-react';
 
 const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
   const token = localStorage.getItem('token');
@@ -12,21 +13,62 @@ const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 function App() {
+  const isLoggedIn = !!localStorage.getItem('token');
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    window.location.href = '/login';
+  };
+
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-gray-50">
-        <nav className="bg-white shadow-sm p-4 mb-4 flex justify-between items-center">
-          <h1 className="text-xl font-bold text-blue-600">Інструмент Трасування</h1>
-          {localStorage.getItem('token') && (
-            <button 
-              onClick={() => { localStorage.removeItem('token'); window.location.href = '/login'; }}
-              className="text-gray-600 hover:text-red-500 font-medium"
-            >
-              Вийти
-            </button>
-          )}
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        <nav className="bg-white border-b border-gray-200 shadow-sm px-6 py-3 flex justify-between items-center sticky top-0 z-50">
+          <div className="flex items-center gap-8">
+            <Link to="/projects" className="flex items-center gap-2 group">
+              <div className="bg-blue-600 p-1.5 rounded-lg text-white group-hover:bg-blue-700 transition">
+                <Zap size={20} fill="currentColor" />
+              </div>
+              <h1 className="text-xl font-black text-gray-900 tracking-tight group-hover:text-blue-600 transition">
+                Traceability<span className="text-blue-600">Tool</span>
+              </h1>
+            </Link>
+
+            {isLoggedIn && (
+              <div className="hidden md:flex items-center gap-1">
+                <Link 
+                  to="/projects" 
+                  className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-100 hover:text-blue-600 transition"
+                >
+                  <Folders size={18} />
+                  Мої Проєкти
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-4">
+            {isLoggedIn ? (
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-[1px] bg-gray-200 mx-2 hidden md:block"></div>
+                <button 
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold text-red-600 hover:bg-red-50 transition"
+                >
+                  <LogOut size={18} />
+                  <span>Вийти</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link to="/login" className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-blue-600 transition">Увійти</Link>
+                <Link to="/register" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition shadow-sm">Реєстрація</Link>
+              </div>
+            )}
+          </div>
         </nav>
-        <div className="container mx-auto px-4 pb-8">
+
+        <main className="container mx-auto px-4 py-8 flex-1">
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -34,7 +76,11 @@ function App() {
             <Route path="/projects/:id" element={<PrivateRoute><ProjectDetails /></PrivateRoute>} />
             <Route path="/" element={<Navigate to="/projects" />} />
           </Routes>
-        </div>
+        </main>
+        
+        <footer className="bg-white border-t border-gray-200 py-6 text-center text-gray-400 text-xs font-medium">
+          © 2026 Requirements Traceability Tool. Всі права захищено.
+        </footer>
       </div>
     </BrowserRouter>
   );

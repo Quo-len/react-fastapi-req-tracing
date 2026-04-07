@@ -195,11 +195,29 @@ const ProjectDetails: React.FC = () => {
   const nodes = useMemo(() => {
     return requirements.map((r) => ({
       id: r._id,
-      data: { label: r.custom_id },
-      position: { x: 0, y: 0 }, // Position handled by Graph component's auto-layout
+      data: { 
+        label: r.custom_id,
+        fullText: r.text // Pass full text for the hover tooltip
+      },
+      position: { x: 0, y: 0 }, 
       style: { background: '#fff', border: '1px solid #3b82f6', borderRadius: '5px', padding: '10px' }
     }));
   }, [requirements]);
+
+  const onConnect = async (params: any) => {
+    try {
+      await tracingApi.addManualLink(id!, { 
+        source_id: params.source, 
+        target_id: params.target, 
+        similarity_score: 1.0, 
+        method: 'Ручний' 
+      });
+      // Optionally re-fetch to sync with other views, but Graph will already show the edge locally
+      fetchData();
+    } catch (err) {
+      alert('Не вдалося створити зв’язок');
+    }
+  };
 
   const edges = useMemo(() => {
     return links.map((l) => ({
@@ -252,7 +270,7 @@ const ProjectDetails: React.FC = () => {
             </div>
 
             <div className="min-h-[500px]">
-              {view === 'graph' && <Graph nodes={nodes} edges={edges} />}
+              {view === 'graph' && <Graph nodes={nodes} edges={edges} onConnect={onConnect} />}
               {view === 'matrix' && <TraceabilityMatrix requirements={requirements} links={links} onToggleLink={onToggleLink} />}
               {view === 'stats' && (
                 <div className="overflow-x-auto">

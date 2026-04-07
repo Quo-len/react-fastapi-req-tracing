@@ -11,20 +11,24 @@ import ReactFlow, {
   type Node,
   type Edge,
   Position,
-  ConnectionMode,
+  type Connection,
+  addEdge as rfAddEdge,
+  MarkerType,
   SelectionMode,
+  ConnectionMode,
 } from "reactflow";
 import dagre from "dagre";
 import * as d3 from "d3-force";
 import "reactflow/dist/style.css";
-import { Layout, Maximize, Cpu, RotateCcw } from "lucide-react";
+import { Layout, Cpu, Maximize, MousePointer2 } from "lucide-react";
 
 const nodeWidth = 200;
-const nodeHeight = 100;
+const nodeHeight = 80;
 
 interface GraphProps {
   nodes: Node[];
   edges: Edge[];
+  onConnect?: (connection: Connection) => void;
 }
 
 const getDagreLayout = (nodes: Node[], edges: Edge[], direction = "TB") => {
@@ -34,7 +38,6 @@ const getDagreLayout = (nodes: Node[], edges: Edge[], direction = "TB") => {
   dagreGraph.setGraph({ rankdir: direction, nodesep: 70, ranksep: 100 });
 
   nodes.forEach((node) => {
-    // Use measured dimensions if available, otherwise fallback
     const width = node.width || nodeWidth;
     const height = node.height || nodeHeight;
     dagreGraph.setNode(node.id, { width, height });
@@ -73,14 +76,13 @@ const getForceLayout = (nodes: Node[], edges: Edge[]) => {
       d3
         .forceLink(edges)
         .id((d: any) => d.id)
-        .distance(200),
+        .distance(220),
     )
-    .force("charge", d3.forceManyBody().strength(-500))
+    .force("charge", d3.forceManyBody().strength(-600))
     .force("center", d3.forceCenter(400, 300))
-    .force("collide", d3.forceCollide().radius(120))
+    .force("collide", d3.forceCollide().radius(130))
     .stop();
 
-  // Run simulation for a fixed number of ticks
   for (let i = 0; i < 300; ++i) simulation.tick();
 
   const layoutedNodes = nodes.map((node: any) => {
@@ -94,13 +96,15 @@ const getForceLayout = (nodes: Node[], edges: Edge[]) => {
 const Flow: React.FC<GraphProps> = ({
   nodes: initialNodes,
   edges: initialEdges,
+  onConnect: parentOnConnect,
 }) => {
   const { fitView } = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [hoveredNodeText, setHoveredNodeText] = useState<string | null>(null);
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
 
-  // Initial update and measurement pass
   useEffect(() => {
     if (initialNodes.length > 0) {
       setNodes(
@@ -111,7 +115,6 @@ const Flow: React.FC<GraphProps> = ({
     }
   }, [initialNodes, initialEdges, setNodes, setEdges]);
 
-  // Once nodes are measured by React Flow, apply layout
   useEffect(() => {
     const allMeasured =
       nodes.length > 0 && nodes.every((n) => n.width && n.height);
@@ -135,7 +138,6 @@ const Flow: React.FC<GraphProps> = ({
       } else {
         layouted = getDagreLayout([...nodes], [...edges], type);
       }
-
       setNodes([...layouted.nodes]);
       setEdges([...layouted.edges]);
       setTimeout(() => fitView({ duration: 800 }), 50);
@@ -143,55 +145,112 @@ const Flow: React.FC<GraphProps> = ({
     [nodes, edges, setNodes, setEdges, fitView],
   );
 
+  const onConnect = useCallback(
+    (params: Connection) => {
+      if (parentOnConnect) {
+        parentOnConnect(params);
+      }
+      setEdges((eds) =>
+        rfAddEdge(
+          {
+            ...params,
+            animated: true,
+            markerEnd: { type: MarkerType.ArrowClosed, color: "#3b82f6" },
+            style: { stroke: "#3b82f6" },
+          },
+          eds,
+        ),
+      );
+    },
+    [setEdges, parentOnConnect],
+  );
+
+  const onNodeMouseEnter = useCallback(
+    (event: React.MouseEvent, node: Node) => {
+      setHoveredNodeText(node.data.fullText || node.data.label);
+      setTooltipPos({ x: event.clientX, y: event.clientY });
+    },
+    [],
+  );
+
+  const onNodeMouseMove = useCallback((event: React.MouseEvent) => {
+    setTooltipPos({ x: event.clientX, y: event.clientY });
+  }, []);
+
+  const onNodeMouseLeave = useCallback(() => {
+    setHoveredNodeText(null);
+  }, []);
+
   return (
-    <ReactFlow
-      nodes={nodes}
-      edges={edges}
-      onNodesChange={onNodesChange}
-      onEdgesChange={onEdgesChange}
-      fitView
-      className="bg-gray-50"
-      proOptions={{ hideAttribution: true }}
-      minZoom={0.2}
-      maxZoom={1.7}
-      snapGrid={[10, 10]}
-      connectionMode={ConnectionMode.Loose}
-      snapToGrid={true}
-      selectionMode={SelectionMode.Partial}
-    >
-      <Background />
-      <Controls />
-      <MiniMap />
-      <Panel
-        position="top-right"
-        className="flex flex-wrap gap-2 bg-white/80 p-2 rounded-lg shadow-sm border border-gray-200 backdrop-blur-sm"
+    <>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onNodeMouseEnter={onNodeMouseEnter}
+        onNodeMouseMove={onNodeMouseMove}
+        onNodeMouseLeave={onNodeMouseLeave}
+        fitView
+        className="bg-gray-50"
+        proOptions={{ hideAttribution: true }}
+        minZoom={0.2}
+        maxZoom={1.7}
+        snapGrid={[10, 10]}
+        snapToGrid={true}
+        selectionMode={SelectionMode.Partial}
+        connectionMode={ConnectionMode.Loose}
       >
-        <button
-          onClick={() => onLayout("TB")}
-          className="bg-white p-2 rounded border border-gray-200 shadow-sm hover:bg-gray-100 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
+        <Background />
+        <Controls />
+        <MiniMap />
+        <Panel
+          position="top-right"
+          className="flex flex-wrap gap-2 bg-white/80 p-2 rounded-lg shadow-sm border border-gray-200 backdrop-blur-sm"
         >
-          <Layout size={12} className="rotate-180" /> Вертикально
-        </button>
-        <button
-          onClick={() => onLayout("LR")}
-          className="bg-white p-2 rounded border border-gray-200 shadow-sm hover:bg-gray-100 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
+          <button
+            onClick={() => onLayout("TB")}
+            className="bg-white p-2 rounded border border-gray-200 shadow-sm hover:bg-gray-100 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
+          >
+            <Layout size={12} className="rotate-180" /> Вертикально
+          </button>
+          <button
+            onClick={() => onLayout("LR")}
+            className="bg-white p-2 rounded border border-gray-200 shadow-sm hover:bg-gray-100 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
+          >
+            <Layout size={12} className="-rotate-90" /> Горизонтально
+          </button>
+          <button
+            onClick={() => onLayout("FORCE")}
+            className="bg-blue-600 text-white p-2 rounded border border-blue-700 shadow-sm hover:bg-blue-700 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
+          >
+            <Cpu size={12} /> Збалансовано
+          </button>
+          <button
+            onClick={() => fitView({ duration: 800 })}
+            className="bg-gray-800 text-white p-2 rounded border border-gray-900 shadow-sm hover:bg-black flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
+          >
+            <Maximize size={12} /> Центрувати
+          </button>
+        </Panel>
+      </ReactFlow>
+
+      {hoveredNodeText && (
+        <div
+          className="fixed z-[100] bg-gray-900 text-white p-3 rounded-lg shadow-xl max-w-xs text-xs pointer-events-none animate-in fade-in zoom-in duration-150 border border-gray-700"
+          style={{
+            left: tooltipPos.x + 15,
+            top: tooltipPos.y + 15,
+          }}
         >
-          <Layout size={12} className="-rotate-90" /> Горизонтально
-        </button>
-        <button
-          onClick={() => onLayout("FORCE")}
-          className="bg-blue-600 text-white p-2 rounded border border-blue-700 shadow-sm hover:bg-blue-700 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
-        >
-          <Cpu size={12} /> Збалансовано
-        </button>
-        <button
-          onClick={() => fitView({ duration: 800 })}
-          className="bg-gray-800 text-white p-2 rounded border border-gray-900 shadow-sm hover:bg-black flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
-        >
-          <Maximize size={12} /> Центрувати
-        </button>
-      </Panel>
-    </ReactFlow>
+          <div className="font-bold text-blue-400 mb-1 flex items-center gap-1">
+            <MousePointer2 size={10} /> Зміст вимоги:
+          </div>
+          {hoveredNodeText}
+        </div>
+      )}
+    </>
   );
 };
 

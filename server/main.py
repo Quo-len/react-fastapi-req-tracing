@@ -1,6 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers import auth, projects, tracing, export
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 app = FastAPI(title="Requirements Traceability Tool")
 

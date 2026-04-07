@@ -200,7 +200,6 @@ const ProjectDetails: React.FC = () => {
         fullText: r.text // Pass full text for the hover tooltip
       },
       position: { x: 0, y: 0 }, 
-      style: { background: '#fff', border: '1px solid #3b82f6', borderRadius: '5px', padding: '10px' }
     }));
   }, [requirements]);
 
@@ -212,10 +211,18 @@ const ProjectDetails: React.FC = () => {
         similarity_score: 1.0, 
         method: 'Ручний' 
       });
-      // Optionally re-fetch to sync with other views, but Graph will already show the edge locally
       fetchData();
     } catch (err) {
       alert('Не вдалося створити зв’язок');
+    }
+  };
+
+  const onEdgeDelete = async (edgeId: string) => {
+    try {
+      await tracingApi.deleteLink(id!, edgeId);
+      fetchData();
+    } catch (err) {
+      alert('Не вдалося видалити зв’язок');
     }
   };
 
@@ -270,7 +277,7 @@ const ProjectDetails: React.FC = () => {
             </div>
 
             <div className="min-h-[500px]">
-              {view === 'graph' && <Graph nodes={nodes} edges={edges} onConnect={onConnect} />}
+              {view === 'graph' && <Graph nodes={nodes} edges={edges} onConnect={onConnect} onEdgeDelete={onEdgeDelete} />}
               {view === 'matrix' && <TraceabilityMatrix requirements={requirements} links={links} onToggleLink={onToggleLink} />}
               {view === 'stats' && (
                 <div className="overflow-x-auto">

@@ -51,7 +51,7 @@ def preprocess_text(text):
             
     return stemmed
 
-def lexical_trace(reqs, threshold=0.3):
+def lexical_trace(reqs, threshold=0.1): # Lowered default threshold
     start_time = time.time()
     links = []
     
@@ -83,21 +83,23 @@ def lexical_trace(reqs, threshold=0.3):
     execution_time = time.time() - start_time
     return links, execution_time
 
-def tfidf_trace(reqs, threshold=0.3):
+def tfidf_trace(reqs, threshold=0.1): # Lowered default threshold
     start_time = time.time()
     links = []
     
-    # For TF-IDF, we'll use slightly different preprocessing (no stemming here, let char n-grams handle it)
+    # For TF-IDF, we'll use slightly different preprocessing
     texts = [" ".join(preprocess_text(r.text)) for r in reqs]
-    if len([t for t in texts if t.strip()]) < 2:
+    # Filter out empty texts to avoid vocabulary errors
+    valid_texts = [t for t in texts if t.strip()]
+    if len(valid_texts) < 2:
         return [], 0
         
     # 'char_wb' focuses on characters within word boundaries
     vectorizer = TfidfVectorizer(
         analyzer='char_wb', 
-        ngram_range=(3, 6),
+        ngram_range=(2, 5), # Slightly wider range
         min_df=1,
-        token_pattern=None # Since we pass pre-tokenized text
+        token_pattern=None
     )
     
     try:
@@ -121,16 +123,17 @@ def tfidf_trace(reqs, threshold=0.3):
     execution_time = time.time() - start_time
     return links, execution_time
 
-def lsa_trace(reqs, threshold=0.3):
+def lsa_trace(reqs, threshold=0.1): # Lowered default threshold
     start_time = time.time()
     links = []
     
     texts = [" ".join(preprocess_text(r.text)) for r in reqs]
-    if len([t for t in texts if t.strip()]) < 2:
+    valid_texts = [t for t in texts if t.strip()]
+    if len(valid_texts) < 2:
         return [], 0
         
     # LSA works better with character n-grams for small datasets
-    vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 6))
+    vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(2, 5))
     
     try:
         tfidf_matrix = vectorizer.fit_transform(texts)
@@ -167,7 +170,7 @@ def lsa_trace(reqs, threshold=0.3):
     execution_time = time.time() - start_time
     return links, execution_time
 
-def bert_trace(reqs, threshold=0.5):
+def bert_trace(reqs, threshold=0.3): # Lowered default threshold
     start_time = time.time()
     links = []
     
@@ -185,8 +188,8 @@ def bert_trace(reqs, threshold=0.5):
             score = cosine_sim[i][j]
             if score >= threshold:
                 links.append({
-                    "source_id": reqs[i].id,
-                    "target_id": reqs[j].id,
+                    "source_id": str(reqs[i].id),
+                    "target_id": str(reqs[j].id),
                     "similarity_score": float(score),
                     "method": "BERT"
                 })

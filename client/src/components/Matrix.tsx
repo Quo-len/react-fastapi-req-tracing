@@ -55,8 +55,9 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
                 {r1.custom_id}
               </td>
               {requirements.map((r2) => {
-                const linkId = linkMap.get(`${r1._id}-${r2._id}`);
-                const hasLink = !!linkId;
+                const link = links.find(l => (l.source_id === r1._id && l.target_id === r2._id) || (l.source_id === r2._id && l.target_id === r1._id));
+                const hasLink = !!link;
+                const isPreview = hasLink && link.experiment_id !== null && link.is_applied !== true;
                 const isSame = r1._id === r2._id;
                 
                 const isHighlighted = hoveredRow === r1._id || hoveredCol === r2._id;
@@ -69,14 +70,14 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
                     onClick={() => !isSame && onToggleLink(r1._id, r2._id, hasLink)}
                     className={`
                       border border-gray-100 p-2 text-center cursor-pointer transition-all duration-200 text-sm font-bold
-                      ${hasLink ? 'bg-blue-600 text-white hover:bg-blue-700' : 'text-transparent hover:bg-blue-50'} 
+                      ${hasLink ? (isPreview ? 'bg-amber-500/20 text-amber-700 border-amber-300 border-2 border-dashed' : 'bg-blue-600 text-white hover:bg-blue-700') : 'text-transparent hover:bg-blue-50'} 
                       ${isSame ? 'bg-gray-100 cursor-not-allowed text-gray-300' : ''}
                       ${!isSame && isHighlighted && !hasLink ? 'bg-blue-50/50 text-blue-300' : ''}
                       ${!isSame && hoveredRow === r1._id && hoveredCol === r2._id ? 'ring-2 ring-inset ring-blue-400 z-10' : ''}
                     `}
-                    title={!isSame ? `ДЖЕРЕЛО: ${r1.custom_id}\n${r1.text}\n\nЦІЛЬ: ${r2.custom_id}\n${r2.text}` : ''}
+                    title={!isSame ? `ДЖЕРЕЛО: ${r1.custom_id}\n${r1.text}\n\nЦІЛЬ: ${r2.custom_id}\n${r2.text}${isPreview ? '\n\n(ПОПЕРЕДНІЙ ПЕРЕГЛЯД)' : ''}` : ''}
                   >
-                    {isSame ? '—' : (hasLink ? 'X' : '+')}
+                    {isSame ? '—' : (hasLink ? (isPreview ? '?' : 'X') : '+')}
                   </td>
                 );
               })}

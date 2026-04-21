@@ -51,6 +51,7 @@ class LinkBase(BaseModel):
     similarity_score: float
     method: str
     is_manual: bool = False
+    is_applied: bool = False
     experiment_id: Optional[str] = None
 
 class LinkCreate(LinkBase):
@@ -74,6 +75,8 @@ class ExperimentOut(ExperimentBase):
     project_id: str
     execution_time: float
     created_at: datetime
+    link_count: int = 0
+    links: Optional[List[LinkOut]] = None # Added links
 
     model_config = ConfigDict(populate_by_name=True)
 

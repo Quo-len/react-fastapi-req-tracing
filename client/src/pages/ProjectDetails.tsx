@@ -12,8 +12,9 @@ const ProjectDetails: React.FC = () => {
   const [requirements, setRequirements] = useState<any[]>([]);
   const [experiments, setExperiments] = useState<any[]>([]);
   const [links, setLinks] = useState<any[]>([]);
+  const [previewLinks, setPreviewLinks] = useState<any[] | null>(null);
   const [selectedMethod, setSelectedMethod] = useState('TF-IDF');
-  const [threshold, setThreshold] = useState(0.3);
+  const [threshold, setThreshold] = useState(0.1);
   const [view, setView] = useState<'graph' | 'matrix' | 'stats'>('graph');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   
@@ -44,7 +45,7 @@ const ProjectDetails: React.FC = () => {
       setRequirements(r.data);
       setExperiments(e.data);
       setLinks(l.data);
-      setSelectedReqs(new Set()); // Clear selection after fetch
+      setSelectedReqs(new Set()); 
       setSelectedExps(new Set());
     } catch (err) {
       console.error(err);
@@ -53,8 +54,11 @@ const ProjectDetails: React.FC = () => {
 
   const handleRunTracing = async () => {
     try {
-      await tracingApi.runTracing(id!, { method: selectedMethod, threshold });
-      fetchData();
+      const response = await tracingApi.runTracing(id!, { method: selectedMethod, threshold });
+      setPreviewLinks(response.data.links || []);
+      const e = await tracingApi.getExperiments(id!);
+      setExperiments(e.data);
+      alert('Трасування виконано! Результати відображено у режимі попереднього перегляду (жовтим).');
     } catch (err) {
       alert('Помилка виконання трасування');
     }
@@ -63,6 +67,7 @@ const ProjectDetails: React.FC = () => {
   const handleApplyExperiment = async (expId: string) => {
     try {
       await tracingApi.applyExperiment(id!, expId);
+      setPreviewLinks(null);
       alert('Зв’язки експерименту успішно застосовано до проєкту!');
       fetchData();
     } catch (err) {
@@ -160,7 +165,6 @@ const ProjectDetails: React.FC = () => {
   const onToggleLink = async (sourceId: string, targetId: string, exists: boolean) => {
     try {
       if (exists) {
-        // Use global delete between these two nodes to avoid "duplicate links across experiments" issue
         await tracingApi.deleteLinksBetween(id!, sourceId, targetId);
       } else {
         await tracingApi.addManualLink(id!, { source_id: sourceId, target_id: targetId, similarity_score: 1.0, method: 'Ручний' });
@@ -250,7 +254,7 @@ const ProjectDetails: React.FC = () => {
       id: r._id,
       data: { 
         label: r.custom_id,
-        fullText: r.text // Pass full text for the hover tooltip
+        fullText: r.text 
       },
       position: { x: 0, y: 0 }, 
     }));
@@ -272,6 +276,10 @@ const ProjectDetails: React.FC = () => {
 
   const onEdgeDelete = async (edgeId: string) => {
     try {
+      if (previewLinks?.some(l => l._id === edgeId)) {
+        setPreviewLinks(previewLinks.filter(l => l._id !== edgeId));
+        return;
+      }
       await tracingApi.deleteLink(id!, edgeId);
       fetchData();
     } catch (err) {
@@ -279,17 +287,57 @@ const ProjectDetails: React.FC = () => {
     }
   };
 
+  const allLinks = useMemo(() => {
+    const baseLinks = links || [];
+    const preview = previewLinks || [];
+    const combined = [...baseLinks];
+    preview.forEach(pl => {
+      if (!combined.some(bl => (bl.source_id === pl.source_id && bl.target_id === pl.target_id) || (bl.source_id === pl.target_id && bl.target_id === pl.source_id))) {
+        combined.push(pl);
+      }
+    });
+    return combined;
+  }, [links, previewLinks]);
+
   const edges = useMemo(() => {
-    return links.map((l) => ({
-      id: l._id,
-      source: l.source_id,
-      target: l.target_id,
-      label: l.similarity_score.toFixed(2),
-      animated: true,
-      markerEnd: { type: MarkerType.ArrowClosed, color: '#3b82f6' },
-      style: { stroke: '#3b82f6' }
-    }));
-  }, [links]);
+    return allLinks.map((l) => {
+      const isPreview = previewLinks?.some(pl => pl._id === l._id);
+      const isManual = l.is_manual || l.method === 'Ручний';
+      const isApplied = l.is_applied;
+      
+      let label = l.similarity_score.toFixed(2);
+      if (isManual) label = "Ручний";
+      
+      let strokeColor = '#3b82f6'; 
+      if (isPreview) strokeColor = '#fbbf24';
+      if (isManual) strokeColor = '#10b981'; 
+      if (isApplied) strokeColor = '#6366f1'; 
+
+      return {
+        id: l._id,
+        source: l.source_id,
+        target: l.target_id,
+        label: label,
+        animated: isPreview,
+        markerEnd: { 
+          type: MarkerType.ArrowClosed, 
+          color: strokeColor 
+        },
+        style: { 
+          stroke: strokeColor,
+          strokeDasharray: isPreview ? '5,5' : 'none',
+          strokeWidth: isPreview ? 2 : 1.5
+        },
+        data: {
+          method: l.method,
+          isManual,
+          isApplied,
+          isPreview,
+          score: l.similarity_score
+        }
+      };
+    });
+  }, [allLinks, previewLinks]);
 
   if (!project) return <div className="flex justify-center mt-20 italic text-blue-600">Завантаження...</div>;
 
@@ -300,9 +348,19 @@ const ProjectDetails: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
           <p className="text-gray-500 mt-1 max-w-2xl">{project.description || 'Без опису'}</p>
         </div>
-        <button onClick={handleExport} className="mt-4 md:mt-0 flex items-center gap-2 bg-gray-100 hover:bg-gray-200 p-2 px-4 rounded transition font-medium text-gray-700">
-          <Download size={18} /> Експорт CSV
-        </button>
+        <div className="flex gap-2">
+          {previewLinks && (
+            <button 
+              onClick={() => setPreviewLinks(null)} 
+              className="mt-4 md:mt-0 flex items-center gap-2 bg-yellow-50 hover:bg-yellow-100 p-2 px-4 rounded transition font-bold text-yellow-700 border border-yellow-200"
+            >
+              <X size={18} /> Прибрати попередній перегляд
+            </button>
+          )}
+          <button onClick={handleExport} className="mt-4 md:mt-0 flex items-center gap-2 bg-gray-100 hover:bg-gray-200 p-2 px-4 rounded transition font-medium text-gray-700">
+            <Download size={18} /> Експорт CSV
+          </button>
+        </div>
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -362,7 +420,7 @@ const ProjectDetails: React.FC = () => {
 
             <div className="min-h-[500px]">
               {view === 'graph' && <Graph nodes={nodes} edges={edges} onConnect={onConnect} onEdgeDelete={onEdgeDelete} />}
-              {view === 'matrix' && <TraceabilityMatrix requirements={requirements} links={links} onToggleLink={onToggleLink} />}
+              {view === 'matrix' && <TraceabilityMatrix requirements={requirements} links={allLinks} onToggleLink={onToggleLink} />}
               {view === 'stats' && (
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
@@ -394,11 +452,22 @@ const ProjectDetails: React.FC = () => {
                           <td className="px-4 py-2 text-sm text-gray-500">{e.execution_time.toFixed(4)}</td>
                           <td className="px-4 py-2 text-sm text-gray-500">
                             <span className="bg-gray-100 px-2 py-0.5 rounded-full text-xs font-bold text-gray-600">
-                              {links.filter(l => l.experiment_id === e._id).length}
+                              {e.link_count}
                             </span>
                           </td>
                           <td className="px-4 py-2 text-right">
                             <div className="flex justify-end gap-2">
+                              <button 
+                                onClick={async () => {
+                                  const response = await tracingApi.getLinks(id!, e._id);
+                                  setPreviewLinks(response.data);
+                                  setView('graph');
+                                }}
+                                className="flex items-center gap-1 text-xs bg-yellow-50 text-yellow-700 p-1.5 px-3 rounded-lg hover:bg-yellow-100 transition font-bold"
+                                title="Подивитися зв’язки на графі"
+                              >
+                                <Share2 size={14} /> Перегляд
+                              </button>
                               <button 
                                 onClick={() => handleApplyExperiment(e._id)}
                                 className="flex items-center gap-1 text-xs bg-blue-50 text-blue-600 p-1.5 px-3 rounded-lg hover:bg-blue-100 transition font-bold"

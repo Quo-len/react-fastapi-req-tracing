@@ -89,7 +89,6 @@ const Flow: React.FC<GraphProps> = ({
       }
       setEdges(formattedEdges);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialNodes, initialEdges, onEdgeDelete, isInitialized]);
 
   // Handle automatic layout after nodes are measured

@@ -48,7 +48,9 @@ class Link(BaseModel):
     similarity_score: float
     method: str
     is_manual: bool = False
+    is_applied: bool = False
     experiment_id: Optional[str] = None
+    project_id: Optional[str] = None # Ensure project_id is present
 
     model_config = ConfigDict(
         populate_by_name=True,

@@ -107,16 +107,26 @@ const SmartEdge = ({
     targetPosition: targetPos,
   });
 
-  // Calculate stroke width based on similarity score (if available)
-  // Assuming label is a string like "0.85"
-  const score = parseFloat(label?.toString() || "0.5");
-  const strokeWidth = 1 + score * 4; // Width between 1 and 5
+  // Use styling from props or calculate based on score
+  const score = data?.score || parseFloat(label?.toString() || "0.5");
+  const strokeWidth = style?.strokeWidth || (1 + score * 4);
+  const stroke = style?.stroke || (score > 0.7 ? "#2563eb" : score > 0.4 ? "#3b82f6" : "#93c5fd");
+  
   const edgeStyle = {
     ...style,
     strokeWidth,
-    stroke: score > 0.7 ? "#2563eb" : score > 0.4 ? "#3b82f6" : "#93c5fd",
+    stroke,
     transition: "stroke-width 0.3s, stroke 0.3s",
   };
+
+  const isManual = data?.isManual;
+  const isApplied = data?.isApplied;
+  const isPreview = data?.isPreview;
+
+  let sourceLabel = "";
+  if (isManual) sourceLabel = "Ручний";
+  else if (isApplied) sourceLabel = "Застосовано";
+  else if (isPreview) sourceLabel = "Попередній";
 
   return (
     <>
@@ -137,8 +147,21 @@ const SmartEdge = ({
           className="nodrag nopan flex flex-col items-center gap-1"
         >
           {label && (
-            <div className="bg-white/90 px-1.5 py-0.5 rounded border border-blue-100 text-[10px] font-bold text-blue-700 shadow-sm backdrop-blur-sm">
-              {label}
+            <div className="flex flex-col items-center">
+              <div className="bg-white/90 px-1.5 py-0.5 rounded border border-blue-100 text-[10px] font-bold text-blue-700 shadow-sm backdrop-blur-sm">
+                {label}
+              </div>
+              {sourceLabel && (
+                <div 
+                  className="text-[8px] font-black uppercase px-1 rounded mt-0.5 shadow-sm"
+                  style={{ 
+                    backgroundColor: isManual ? '#10b981' : isApplied ? '#6366f1' : isPreview ? '#fbbf24' : '#3b82f6',
+                    color: (isPreview || isManual) ? 'black' : 'white'
+                  }}
+                >
+                  {sourceLabel}
+                </div>
+              )}
             </div>
           )}
           <button

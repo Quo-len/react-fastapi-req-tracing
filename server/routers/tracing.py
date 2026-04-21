@@ -47,16 +47,26 @@ async def run_tracing(project_id: str, method: str, threshold: float, db=Depends
     exp_result = await db["experiments"].insert_one(experiment)
     experiment["_id"] = exp_result.inserted_id
     
+    db_links = []
     for link in links_data:
-        link["experiment_id"] = str(experiment["_id"])
-        link["project_id"] = project_id # Added project_id
-        # Ensure source_id and target_id are strings
-        link["source_id"] = str(link["source_id"])
-        link["target_id"] = str(link["target_id"])
+        new_link = {
+            "source_id": str(link["source_id"]),
+            "target_id": str(link["target_id"]),
+            "similarity_score": float(link["similarity_score"]),
+            "method": str(link["method"]),
+            "experiment_id": str(experiment["_id"]),
+            "project_id": project_id,
+            "is_manual": False
+        }
+        db_links.append(new_link)
         
-    if links_data:
-        await db["links"].insert_many(links_data)
-    
+    if db_links:
+        result = await db["links"].insert_many(db_links)
+        # Add generated IDs back to the links for the response
+        for i, link in enumerate(db_links):
+            link["_id"] = result.inserted_ids[i]
+            
+    experiment["links"] = db_links
     return experiment
 
 @router.get("/{project_id}/links", response_model=List[schemas.LinkOut])
@@ -66,9 +76,12 @@ async def get_links(project_id: str, experiment_id: str = None, db=Depends(get_d
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    query = {"project_id": project_id} # Use project_id
+    query = {"project_id": project_id}
     if experiment_id:
         query["experiment_id"] = experiment_id
+    else:
+        # BY DEFAULT: Only return links that belong to the active project (None)
+        query["experiment_id"] = None
     
     links = await db["links"].find(query).to_list(length=5000)
     return links
@@ -156,10 +169,11 @@ async def apply_experiment(project_id: str, experiment_id: str, db=Depends(get_d
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
-    # 1. Delete CURRENT base links for the project (manual/previous applies)
+    # 1. Delete CURRENT applied links, but PRESERVE MANUAL links
     await db["links"].delete_many({
         "project_id": project_id,
-        "experiment_id": None
+        "experiment_id": None,
+        "is_manual": False # Only delete non-manual base links
     })
     
     # 2. Find links from the experiment to CLONE them into the base state
@@ -168,6 +182,15 @@ async def apply_experiment(project_id: str, experiment_id: str, db=Depends(get_d
     if exp_links:
         cloned_links = []
         for link in exp_links:
+            # Check if a manual link already exists between these two to avoid duplicates
+            existing = await db["links"].find_one({
+                "project_id": project_id,
+                "experiment_id": None,
+                "source_id": link["source_id"],
+                "target_id": link["target_id"]
+            })
+            if existing: continue
+
             new_link = {
                 "source_id": link["source_id"],
                 "target_id": link["target_id"],
@@ -180,9 +203,10 @@ async def apply_experiment(project_id: str, experiment_id: str, db=Depends(get_d
             }
             cloned_links.append(new_link)
         
-        await db["links"].insert_many(cloned_links)
+        if cloned_links:
+            await db["links"].insert_many(cloned_links)
     
-    return {"message": f"Applied experiment. {len(exp_links)} links cloned to project view. Original history preserved."}
+    return {"message": f"Applied experiment. {len(cloned_links)} links cloned to project view. Manual links and original history preserved."}
 
 @router.delete("/{project_id}/experiments/all")
 async def delete_all_experiments(project_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
@@ -216,7 +240,18 @@ async def delete_experiments_batch(project_id: str, experiment_ids: List[str], d
 
 @router.get("/{project_id}/experiments", response_model=List[schemas.ExperimentOut])
 async def get_experiments(project_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
+    # Verify project access
+    project = await db["projects"].find_one({"_id": ObjectId(project_id), "owner_id": str(current_user["_id"])})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
     exps = await db["experiments"].find({"project_id": project_id}).to_list(length=100)
+    
+    # Populate link counts for each experiment
+    for exp in exps:
+        count = await db["links"].count_documents({"experiment_id": str(exp["_id"])})
+        exp["link_count"] = count
+        
     return exps
 
 @router.delete("/{project_id}/experiments/{experiment_id}")

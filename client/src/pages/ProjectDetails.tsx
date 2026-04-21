@@ -26,6 +26,7 @@ const ProjectDetails: React.FC = () => {
   const [newReqCustomId, setNewReqCustomId] = useState('');
 
   const [selectedReqs, setSelectedReqs] = useState<Set<string>>(new Set());
+  const [selectedExps, setSelectedExps] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (id) {
@@ -44,6 +45,7 @@ const ProjectDetails: React.FC = () => {
       setExperiments(e.data);
       setLinks(l.data);
       setSelectedReqs(new Set()); // Clear selection after fetch
+      setSelectedExps(new Set());
     } catch (err) {
       console.error(err);
     }
@@ -56,6 +58,59 @@ const ProjectDetails: React.FC = () => {
     } catch (err) {
       alert('Помилка виконання трасування');
     }
+  };
+
+  const handleApplyExperiment = async (expId: string) => {
+    try {
+      await tracingApi.applyExperiment(id!, expId);
+      alert('Зв’язки експерименту успішно застосовано до проєкту!');
+      fetchData();
+    } catch (err) {
+      alert('Не вдалося застосувати експеримент');
+    }
+  };
+
+  const handleDeleteAllLinks = async () => {
+    if (window.confirm('Ви впевнені, що хочете видалити УСІ зв’язки в цьому проєкті?')) {
+      try {
+        await tracingApi.deleteAllLinks(id!);
+        fetchData();
+      } catch (err) {
+        alert('Помилка видалення зв’язків');
+      }
+    }
+  };
+
+  const handleDeleteExpsBatch = async () => {
+    if (window.confirm(`Видалити ${selectedExps.size} обраних експериментів?`)) {
+      try {
+        await tracingApi.deleteExperimentsBatch(id!, Array.from(selectedExps));
+        fetchData();
+      } catch (err) {
+        alert('Помилка видалення експериментів');
+      }
+    }
+  };
+
+  const handleDeleteAllExperiments = async () => {
+    if (window.confirm('Ви впевнені, що хочете видалити УСІ експерименти та їх результати? Ця дія не вплине на поточні зв’язки проєкту.')) {
+      try {
+        await tracingApi.deleteAllExperiments(id!);
+        fetchData();
+      } catch (err) {
+        alert('Помилка видалення експериментів');
+      }
+    }
+  };
+
+  const toggleExpSelect = (expId: string) => {
+    const newSelection = new Set(selectedExps);
+    if (newSelection.has(expId)) {
+      newSelection.delete(expId);
+    } else {
+      newSelection.add(expId);
+    }
+    setSelectedExps(newSelection);
   };
 
   const handleUpload = async () => {
@@ -105,10 +160,8 @@ const ProjectDetails: React.FC = () => {
   const onToggleLink = async (sourceId: string, targetId: string, exists: boolean) => {
     try {
       if (exists) {
-        const link = links.find(l => (l.source_id === sourceId && l.target_id === targetId) || (l.source_id === targetId && l.target_id === sourceId));
-        if (link) {
-          await tracingApi.deleteLink(id!, link._id);
-        }
+        // Use global delete between these two nodes to avoid "duplicate links across experiments" issue
+        await tracingApi.deleteLinksBetween(id!, sourceId, targetId);
       } else {
         await tracingApi.addManualLink(id!, { source_id: sourceId, target_id: targetId, similarity_score: 1.0, method: 'Ручний' });
       }
@@ -255,25 +308,56 @@ const ProjectDetails: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
-            <div className="flex gap-4 mb-4 border-b overflow-x-auto scrollbar-hide">
-              <button 
-                onClick={() => setView('graph')} 
-                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'graph' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                <Share2 size={18} /> Граф
-              </button>
-              <button 
-                onClick={() => setView('matrix')} 
-                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'matrix' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                <TableIcon size={18} /> Матриця
-              </button>
-              <button 
-                onClick={() => setView('stats')} 
-                className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'stats' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                <BarChart2 size={18} /> Статистика
-              </button>
+            <div className="flex gap-4 mb-4 border-b overflow-x-auto scrollbar-hide justify-between items-center">
+              <div className="flex gap-4">
+                <button 
+                  onClick={() => setView('graph')} 
+                  className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'graph' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  <Share2 size={18} /> Граф
+                </button>
+                <button 
+                  onClick={() => setView('matrix')} 
+                  className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'matrix' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  <TableIcon size={18} /> Матриця
+                </button>
+                <button 
+                  onClick={() => setView('stats')} 
+                  className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === 'stats' ? 'border-b-2 border-blue-600 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  <BarChart2 size={18} /> Статистика
+                </button>
+              </div>
+              
+              <div className="pb-2 flex gap-2">
+                {links.length > 0 && (
+                  <button 
+                    onClick={handleDeleteAllLinks}
+                    className="flex items-center gap-1 text-xs bg-red-50 text-red-600 p-1.5 px-3 rounded-lg hover:bg-red-100 transition font-bold"
+                    title="Видалити всі зв’язки"
+                  >
+                    <Trash2 size={14} /> Видалити всі зв’язки
+                  </button>
+                )}
+                {selectedExps.size > 0 && (
+                  <button 
+                    onClick={handleDeleteExpsBatch}
+                    className="flex items-center gap-1 text-xs bg-red-600 text-white p-1.5 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm"
+                  >
+                    <Trash2 size={14} /> Видалити обрані експерименти ({selectedExps.size})
+                  </button>
+                )}
+                {experiments.length > 0 && (
+                  <button 
+                    onClick={handleDeleteAllExperiments}
+                    className="flex items-center gap-1 text-xs bg-red-50 text-red-600 p-1.5 px-3 rounded-lg hover:bg-red-100 transition font-bold"
+                    title="Видалити всю історію"
+                  >
+                    <Trash2 size={14} /> Видалити всі експерименти
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="min-h-[500px]">
@@ -284,30 +368,60 @@ const ProjectDetails: React.FC = () => {
                   <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
                       <tr>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-10">
+                          <Check size={14} />
+                        </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Метод</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Поріг</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Час (с)</th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Знайдено зв'язків</th>
+                        <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Дії</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                       {experiments.map(e => (
-                        <tr key={e._id} className="hover:bg-gray-50 group">
-                          <td className="px-4 py-2 text-sm text-gray-900">{e.method}</td>
+                        <tr key={e._id} className={`hover:bg-gray-50 group ${selectedExps.has(e._id) ? 'bg-blue-50/50' : ''}`}>
+                          <td className="px-4 py-2">
+                            <input 
+                              type="checkbox" 
+                              checked={selectedExps.has(e._id)}
+                              onChange={() => toggleExpSelect(e._id)}
+                              className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                            />
+                          </td>
+                          <td className="px-4 py-2 text-sm text-gray-900 font-medium">{e.method}</td>
                           <td className="px-4 py-2 text-sm text-gray-500">{e.threshold}</td>
                           <td className="px-4 py-2 text-sm text-gray-500">{e.execution_time.toFixed(4)}</td>
-                          <td className="px-4 py-2 text-sm text-gray-500 flex justify-between items-center">
-                            <span>{links.filter(l => l.experiment_id === e._id).length}</span>
-                            <button 
-                              onClick={() => handleDeleteExperiment(e._id)} 
-                              className="text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity p-1"
-                              title="Видалити експеримент"
-                            >
-                              <Trash2 size={14} />
-                            </button>
+                          <td className="px-4 py-2 text-sm text-gray-500">
+                            <span className="bg-gray-100 px-2 py-0.5 rounded-full text-xs font-bold text-gray-600">
+                              {links.filter(l => l.experiment_id === e._id).length}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2 text-right">
+                            <div className="flex justify-end gap-2">
+                              <button 
+                                onClick={() => handleApplyExperiment(e._id)}
+                                className="flex items-center gap-1 text-xs bg-blue-50 text-blue-600 p-1.5 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
+                                title="Зробити ці зв’язки постійними"
+                              >
+                                <Check size={14} /> Застосувати
+                              </button>
+                              <button 
+                                onClick={() => handleDeleteExperiment(e._id)} 
+                                className="text-gray-400 hover:text-red-600 transition-colors p-1.5"
+                                title="Видалити експеримент"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
+                      {experiments.length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-10 text-center text-gray-500 italic">Експериментів поки не проведено.</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -360,11 +474,11 @@ const ProjectDetails: React.FC = () => {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
                   <span>Поріг подібності</span>
-                  <span className="font-bold text-blue-600">{threshold}</span>
+                  <span className="font-bold text-blue-600">{threshold.toFixed(3)}</span>
                 </label>
                 <input 
                   type="range" 
-                  step="0.05" 
+                  step="0.001" 
                   min="0" 
                   max="1" 
                   value={threshold} 

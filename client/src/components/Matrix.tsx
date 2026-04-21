@@ -31,6 +31,7 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
               <th 
                 key={r._id} 
                 className={`border border-gray-200 p-0 h-40 bg-gray-50 transition-colors duration-200 min-w-[40px] relative ${hoveredCol === r._id ? 'bg-blue-100' : ''}`}
+                title={`${r.custom_id}: ${r.text}`}
               >
                 <div className="absolute bottom-4 left-1/2 -translate-x-1/2 vertical-text font-bold text-[11px] text-gray-700 tracking-tighter whitespace-nowrap" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
                   {r.custom_id}
@@ -47,7 +48,10 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
               onMouseLeave={() => setHoveredRow(null)}
               className="transition-colors duration-150"
             >
-              <td className={`sticky left-0 z-10 border border-gray-200 p-3 font-bold text-xs bg-gray-50 text-gray-800 shadow-[2px_0_5px_rgba(0,0,0,0.03)] transition-colors duration-200 ${hoveredRow === r1._id ? 'bg-blue-100' : ''}`}>
+              <td 
+                className={`sticky left-0 z-10 border border-gray-200 p-3 font-bold text-xs bg-gray-50 text-gray-800 shadow-[2px_0_5px_rgba(0,0,0,0.03)] transition-colors duration-200 ${hoveredRow === r1._id ? 'bg-blue-100' : ''}`}
+                title={`${r1.custom_id}: ${r1.text}`}
+              >
                 {r1.custom_id}
               </td>
               {requirements.map((r2) => {
@@ -70,7 +74,7 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
                       ${!isSame && isHighlighted && !hasLink ? 'bg-blue-50/50 text-blue-300' : ''}
                       ${!isSame && hoveredRow === r1._id && hoveredCol === r2._id ? 'ring-2 ring-inset ring-blue-400 z-10' : ''}
                     `}
-                    title={!isSame ? `${r1.custom_id} ↔ ${r2.custom_id}` : ''}
+                    title={!isSame ? `ДЖЕРЕЛО: ${r1.custom_id}\n${r1.text}\n\nЦІЛЬ: ${r2.custom_id}\n${r2.text}` : ''}
                   >
                     {isSame ? '—' : (hasLink ? 'X' : '+')}
                   </td>

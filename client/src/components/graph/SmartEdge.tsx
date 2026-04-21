@@ -79,6 +79,7 @@ const SmartEdge = ({
   markerEnd,
   style,
   data,
+  label,
 }: EdgeProps) => {
   const sourceNode = useStore(
     useCallback((store) => store.nodeInternals.get(source), [source]),
@@ -106,6 +107,17 @@ const SmartEdge = ({
     targetPosition: targetPos,
   });
 
+  // Calculate stroke width based on similarity score (if available)
+  // Assuming label is a string like "0.85"
+  const score = parseFloat(label?.toString() || "0.5");
+  const strokeWidth = 1 + score * 4; // Width between 1 and 5
+  const edgeStyle = {
+    ...style,
+    strokeWidth,
+    stroke: score > 0.7 ? "#2563eb" : score > 0.4 ? "#3b82f6" : "#93c5fd",
+    transition: "stroke-width 0.3s, stroke 0.3s",
+  };
+
   return (
     <>
       <path
@@ -113,7 +125,7 @@ const SmartEdge = ({
         className="react-flow__edge-path"
         d={edgePath}
         markerEnd={markerEnd}
-        style={style}
+        style={edgeStyle}
       />
       <EdgeLabelRenderer>
         <div
@@ -122,8 +134,13 @@ const SmartEdge = ({
             transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
             pointerEvents: "all",
           }}
-          className="nodrag nopan"
+          className="nodrag nopan flex flex-col items-center gap-1"
         >
+          {label && (
+            <div className="bg-white/90 px-1.5 py-0.5 rounded border border-blue-100 text-[10px] font-bold text-blue-700 shadow-sm backdrop-blur-sm">
+              {label}
+            </div>
+          )}
           <button
             className="w-5 h-5 bg-white border border-gray-200 rounded-full flex items-center justify-center text-red-500 shadow-sm hover:bg-red-50 hover:border-red-200 transition-all cursor-pointer group"
             onClick={(event) => {

@@ -60,8 +60,6 @@ const Flow: React.FC<GraphProps> = ({
         ...e,
         type: "smart",
         data: { onEdgeDelete },
-        markerEnd: { type: MarkerType.ArrowClosed, color: "#3b82f6" },
-        style: { stroke: "#3b82f6" },
       }));
 
       const currentIds = nodes
@@ -142,10 +140,9 @@ const Flow: React.FC<GraphProps> = ({
           {
             ...params,
             type: "smart",
+            label: "1.00",
             data: { onEdgeDelete },
             animated: true,
-            markerEnd: { type: MarkerType.ArrowClosed, color: "#3b82f6" },
-            style: { stroke: "#3b82f6" },
           },
           eds,
         ),

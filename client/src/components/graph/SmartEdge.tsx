@@ -7,7 +7,7 @@ import {
   type EdgeProps,
   type Node,
 } from "reactflow";
-import { X } from "lucide-react";
+import { X, Check } from "lucide-react";
 
 function getHandleCoords(node: Node, position: Position) {
   const { x, y } = node.positionAbsolute || node.position;
@@ -87,7 +87,7 @@ const SmartEdge = ({
   const targetNode = useStore(
     useCallback((store) => store.nodeInternals.get(target), [target]),
   );
-  const { onEdgeDelete } = data || {};
+  const { onEdgeDelete, onEdgeAccept } = data || {};
 
   if (!sourceNode || !targetNode) {
     return null;
@@ -163,6 +163,22 @@ const SmartEdge = ({
                 </div>
               )}
             </div>
+          )}
+          {isPreview && (
+            <button
+              className="w-5 h-5 bg-white border border-gray-200 rounded-full flex items-center justify-center text-green-600 shadow-sm hover:bg-green-50 hover:border-green-200 transition-all cursor-pointer group"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdgeAccept?.(id);
+              }}
+              title="Прийняти цей зв’язок"
+            >
+              <Check
+                size={10}
+                strokeWidth={3}
+                className="group-hover:scale-110 transition-transform"
+              />
+            </button>
           )}
           <button
             className="w-5 h-5 bg-white border border-gray-200 rounded-full flex items-center justify-center text-red-500 shadow-sm hover:bg-red-50 hover:border-red-200 transition-all cursor-pointer group"

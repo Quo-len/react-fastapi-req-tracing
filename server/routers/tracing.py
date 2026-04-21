@@ -162,6 +162,47 @@ async def delete_link(project_id: str, link_id: str, db=Depends(get_db), current
             
     return {"message": "Link deleted"}
 
+@router.post("/{project_id}/links/{link_id}/accept", response_model=schemas.LinkOut)
+async def accept_link(project_id: str, link_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
+    # Verify project access
+    project = await db["projects"].find_one({"_id": ObjectId(project_id), "owner_id": str(current_user["_id"])})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+        
+    # Find the source link (usually from an experiment)
+    source_link = await db["links"].find_one({"_id": ObjectId(link_id), "project_id": project_id})
+    if not source_link:
+        raise HTTPException(status_code=404, detail="Link not found")
+        
+    # Check if a link already exists in the base state between these two
+    existing = await db["links"].find_one({
+        "project_id": project_id,
+        "experiment_id": None,
+        "source_id": source_link["source_id"],
+        "target_id": source_link["target_id"]
+    })
+    
+    if existing:
+        # If it already exists, just return it (it's already "accepted" or manual)
+        existing["_id"] = str(existing["_id"])
+        return existing
+
+    # Create a new "applied" link in the base state
+    new_link = {
+        "source_id": source_link["source_id"],
+        "target_id": source_link["target_id"],
+        "similarity_score": source_link["similarity_score"],
+        "method": source_link["method"],
+        "project_id": project_id,
+        "experiment_id": None,
+        "is_manual": False,
+        "is_applied": True
+    }
+    
+    result = await db["links"].insert_one(new_link)
+    new_link["_id"] = result.inserted_id
+    return new_link
+
 @router.post("/{project_id}/experiments/{experiment_id}/apply")
 async def apply_experiment(project_id: str, experiment_id: str, db=Depends(get_db), current_user=Depends(get_current_user)):
     # Verify project access

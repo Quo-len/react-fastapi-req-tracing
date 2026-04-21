@@ -283,11 +283,25 @@ const ProjectDetails: React.FC = () => {
       await tracingApi.deleteLink(id!, edgeId);
       fetchData();
     } catch (err) {
-      alert('Не вдалося видалити зв’язок');
+      alert('failed to delete link');
+    }
+  };
+
+  const onEdgeAccept = async (edgeId: string) => {
+    try {
+      await tracingApi.acceptLink(id!, edgeId);
+      // Remove from preview if it was there
+      if (previewLinks) {
+        setPreviewLinks(previewLinks.filter(l => l._id !== edgeId));
+      }
+      fetchData();
+    } catch (err) {
+      alert('failed to accept link');
     }
   };
 
   const allLinks = useMemo(() => {
+
     const baseLinks = links || [];
     const preview = previewLinks || [];
     const combined = [...baseLinks];
@@ -419,8 +433,8 @@ const ProjectDetails: React.FC = () => {
             </div>
 
             <div className="min-h-[500px]">
-              {view === 'graph' && <Graph nodes={nodes} edges={edges} onConnect={onConnect} onEdgeDelete={onEdgeDelete} />}
-              {view === 'matrix' && <TraceabilityMatrix requirements={requirements} links={allLinks} onToggleLink={onToggleLink} />}
+              {view === 'graph' && <Graph nodes={nodes} edges={edges} onConnect={onConnect} onEdgeDelete={onEdgeDelete} onEdgeAccept={onEdgeAccept} />}
+              {view === 'matrix' && <TraceabilityMatrix requirements={requirements} links={allLinks} onToggleLink={onToggleLink} onAcceptLink={onEdgeAccept} />}
               {view === 'stats' && (
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">

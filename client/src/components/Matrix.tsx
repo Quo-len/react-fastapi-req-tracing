@@ -4,9 +4,10 @@ interface MatrixProps {
   requirements: any[];
   links: any[];
   onToggleLink: (sourceId: string, targetId: string, exists: boolean) => void;
+  onAcceptLink?: (linkId: string) => void;
 }
 
-const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onToggleLink }) => {
+const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onToggleLink, onAcceptLink }) => {
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const [hoveredCol, setHoveredCol] = useState<string | null>(null);
 
@@ -62,12 +63,21 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
                 
                 const isHighlighted = hoveredRow === r1._id || hoveredCol === r2._id;
 
+                const handleClick = () => {
+                  if (isSame) return;
+                  if (isPreview && onAcceptLink) {
+                    onAcceptLink(link._id);
+                  } else {
+                    onToggleLink(r1._id, r2._id, hasLink);
+                  }
+                };
+
                 return (
                   <td 
                     key={r2._id} 
                     onMouseEnter={() => setHoveredCol(r2._id)}
                     onMouseLeave={() => setHoveredCol(null)}
-                    onClick={() => !isSame && onToggleLink(r1._id, r2._id, hasLink)}
+                    onClick={handleClick}
                     className={`
                       border border-gray-100 p-2 text-center cursor-pointer transition-all duration-200 text-sm font-bold
                       ${hasLink ? (isPreview ? 'bg-amber-500/20 text-amber-700 border-amber-300 border-2 border-dashed' : 'bg-blue-600 text-white hover:bg-blue-700') : 'text-transparent hover:bg-blue-50'} 
@@ -75,7 +85,7 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({ requirements, links, onTogg
                       ${!isSame && isHighlighted && !hasLink ? 'bg-blue-50/50 text-blue-300' : ''}
                       ${!isSame && hoveredRow === r1._id && hoveredCol === r2._id ? 'ring-2 ring-inset ring-blue-400 z-10' : ''}
                     `}
-                    title={!isSame ? `ДЖЕРЕЛО: ${r1.custom_id}\n${r1.text}\n\nЦІЛЬ: ${r2.custom_id}\n${r2.text}${isPreview ? '\n\n(ПОПЕРЕДНІЙ ПЕРЕГЛЯД)' : ''}` : ''}
+                    title={!isSame ? `ДЖЕРЕЛО: ${r1.custom_id}\n${r1.text}\n\nЦІЛЬ: ${r2.custom_id}\n${r2.text}${isPreview ? '\n\n(ПОПЕРЕДНІЙ ПЕРЕГЛЯД - НАТИСНІТЬ ЩОБ ПРИЙНЯТИ)' : ''}` : ''}
                   >
                     {isSame ? '—' : (hasLink ? (isPreview ? '?' : 'X') : '+')}
                   </td>

@@ -28,6 +28,7 @@ interface GraphProps {
   edges: Edge[];
   onConnect?: (connection: Connection) => void;
   onEdgeDelete?: (edgeId: string) => void;
+  onEdgeAccept?: (edgeId: string) => void;
 }
 
 const Flow: React.FC<GraphProps> = ({
@@ -35,6 +36,7 @@ const Flow: React.FC<GraphProps> = ({
   edges: initialEdges,
   onConnect: parentOnConnect,
   onEdgeDelete,
+  onEdgeAccept,
 }) => {
   const { fitView } = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
@@ -59,7 +61,7 @@ const Flow: React.FC<GraphProps> = ({
       const formattedEdges = initialEdges.map((e) => ({
         ...e,
         type: "smart",
-        data: { onEdgeDelete },
+        data: { ...e.data, onEdgeDelete, onEdgeAccept },
       }));
 
       const currentIds = nodes
@@ -89,7 +91,7 @@ const Flow: React.FC<GraphProps> = ({
       }
       setEdges(formattedEdges);
     }
-  }, [initialNodes, initialEdges, onEdgeDelete, isInitialized]);
+  }, [initialNodes, initialEdges, onEdgeDelete, onEdgeAccept, isInitialized]);
 
   // Handle automatic layout after nodes are measured
   useEffect(() => {

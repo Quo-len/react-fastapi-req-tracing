@@ -13,7 +13,7 @@ const ProjectDetails: React.FC = () => {
   const [experiments, setExperiments] = useState<any[]>([]);
   const [links, setLinks] = useState<any[]>([]);
   const [selectedMethod, setSelectedMethod] = useState('TF-IDF');
-  const [threshold, setThreshold] = useState(0.5);
+  const [threshold, setThreshold] = useState(0.3);
   const [view, setView] = useState<'graph' | 'matrix' | 'stats'>('graph');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   

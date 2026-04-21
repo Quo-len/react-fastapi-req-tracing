@@ -24,34 +24,58 @@ def get_bert_model():
         _bert_model = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')
     return _bert_model
 
+# Basic stop words for RU and UA
+STOP_WORDS = {
+    'и', 'в', 'во', 'не', 'что', 'он', 'на', 'я', 'с', 'со', 'как', 'а', 'то', 'все', 'она', 'так', 'его', 'но', 'да', 'ты', 'к', 'у', 'же', 'вы', 'за', 'бы', 'по', 'только', 'ее', 'мне', 'было', 'вот', 'от', 'меня', 'еще', 'нет', 'о', 'из', 'ему', 'теперь', 'когда', 'даже', 'ну', 'вдруг', 'ли', 'если', 'уже', 'или', 'ни', 'быть', 'был', 'него', 'до', 'вас', 'нибудь', 'опять', 'уж', 'вам', 'ведь', 'там', 'потом', 'себя', 'ничего', 'ей', 'может', 'они', 'тут', 'где', 'есть', 'надо', 'ней', 'для', 'мы', 'тебя', 'их', 'чем', 'была', 'сам', 'чтоб', 'без', 'будто', 'чего', 'раз', 'тоже', 'себе', 'под', 'будет', 'ж', 'тогда', 'кто', 'этот', 'того', 'потому', 'этого', 'какой', 'совсем', 'ним', 'здесь', 'этом', 'один', 'почти', 'мой', 'тем', 'чтобы',
+    'і', 'та', 'у', 'в', 'не', 'що', 'на', 'також', 'для', 'за', 'до', 'як', 'про', 'це', 'при', 'від', 'але', 'все', 'чи', 'було', 'його', 'який', 'під', 'цього', 'через', 'хоча', 'після', 'цих', 'тому', 'проте', 'вона', 'ними', 'лише', 'може', 'коли', 'свої', 'він', 'саме', 'були', 'цьому', 'яка', 'які', 'яку', 'того', 'цієї', 'всі', 'був', 'навіть', 'має', 'вони', 'й', 'же', 'ж', 'ще', 'б', 'би', 'ні', 'ти', 'ми', 'ви', 'мене', 'мені', 'нам', 'вас', 'їх', 'їм', 'ними'
+}
+
 def preprocess_text(text):
     # Lowercase and remove punctuation, preserving Cyrillic
     text = text.lower()
-    text = re.sub(r'[^\w\s]', '', text)
-    return text
+    text = re.sub(r'[^\w\s]', ' ', text)
+    words = text.split()
+    
+    # Filter stop words and short noise
+    filtered_words = [w for w in words if w not in STOP_WORDS and len(w) > 2]
+    
+    # Very simple pseudo-stemming for RU/UA (take first 5-6 chars)
+    stemmed = []
+    for w in filtered_words:
+        if len(w) <= 5:
+            stemmed.append(w)
+        else:
+            # Strip common suffixes
+            w = re.sub(r'(ий|ий|а|я|е|о|и|і|у|ю|ів|ов|ам|ами|ах|ого|ому|им|ими|ій)$', '', w)
+            stemmed.append(w[:6])
+            
+    return stemmed
 
-def lexical_trace(reqs, threshold=0.5):
+def lexical_trace(reqs, threshold=0.3):
     start_time = time.time()
     links = []
     
-    # Simple word overlap
-    req_texts = [preprocess_text(r.text).split() for r in reqs]
+    # Preprocess all requirements
+    processed_reqs = [set(preprocess_text(r.text)) for r in reqs]
     
     for i in range(len(reqs)):
-        for j in range(i + 1, len(reqs)):
-            words_i = set(req_texts[i])
-            words_j = set(req_texts[j])
+        words_i = processed_reqs[i]
+        if not words_i: continue
             
-            if not words_i or not words_j:
-                continue
+        for j in range(i + 1, len(reqs)):
+            words_j = processed_reqs[j]
+            if not words_j: continue
                 
-            overlap = words_i.intersection(words_j)
-            score = len(overlap) / max(len(words_i), len(words_j))
+            intersection = words_i.intersection(words_j)
+            if not intersection: continue
+                
+            # Use Dice coefficient for better balance than strict max-denominator
+            score = (2 * len(intersection)) / (len(words_i) + len(words_j))
             
             if score >= threshold:
                 links.append({
-                    "source_id": reqs[i].id,
-                    "target_id": reqs[j].id,
+                    "source_id": str(reqs[i].id),
+                    "target_id": str(reqs[j].id),
                     "similarity_score": float(score),
                     "method": "Lexical"
                 })
@@ -59,22 +83,21 @@ def lexical_trace(reqs, threshold=0.5):
     execution_time = time.time() - start_time
     return links, execution_time
 
-def tfidf_trace(reqs, threshold=0.5):
+def tfidf_trace(reqs, threshold=0.3):
     start_time = time.time()
     links = []
     
-    texts = [r.text for r in reqs]
-    if len(texts) < 2:
+    # For TF-IDF, we'll use slightly different preprocessing (no stemming here, let char n-grams handle it)
+    texts = [" ".join(preprocess_text(r.text)) for r in reqs]
+    if len([t for t in texts if t.strip()]) < 2:
         return [], 0
         
-    # Use character n-grams (3-5 chars) to better handle UA/RU morphology and typos
     # 'char_wb' focuses on characters within word boundaries
     vectorizer = TfidfVectorizer(
         analyzer='char_wb', 
-        ngram_range=(3, 5),
+        ngram_range=(3, 6),
         min_df=1,
-        use_idf=True,
-        smooth_idf=True
+        token_pattern=None # Since we pass pre-tokenized text
     )
     
     try:
@@ -98,16 +121,16 @@ def tfidf_trace(reqs, threshold=0.5):
     execution_time = time.time() - start_time
     return links, execution_time
 
-def lsa_trace(reqs, threshold=0.5):
+def lsa_trace(reqs, threshold=0.3):
     start_time = time.time()
     links = []
     
-    texts = [r.text for r in reqs]
-    if len(texts) < 2:
+    texts = [" ".join(preprocess_text(r.text)) for r in reqs]
+    if len([t for t in texts if t.strip()]) < 2:
         return [], 0
         
     # LSA works better with character n-grams for small datasets
-    vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 5))
+    vectorizer = TfidfVectorizer(analyzer='char_wb', ngram_range=(3, 6))
     
     try:
         tfidf_matrix = vectorizer.fit_transform(texts)

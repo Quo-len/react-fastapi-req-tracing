@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -7,18 +7,20 @@ import ProjectDetails from './pages/ProjectDetails';
 import './App.css';
 import { LayoutDashboard, LogOut, Folders, Zap } from 'lucide-react';
 
-const PrivateRoute = ({ children }: { children: React.ReactNode }) => {
-  const token = localStorage.getItem('token');
-  return token ? <>{children}</> : <Navigate to="/login" />;
+const PrivateRoute = ({ children, isLoggedIn }: { children: React.ReactNode, isLoggedIn: boolean }) => {
+  return isLoggedIn ? <>{children}</> : <Navigate to="/login" />;
 };
 
 function App() {
-  const isLoggedIn = !!localStorage.getItem('token');
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    setToken(null);
     window.location.href = '/login';
   };
+
+  const isLoggedIn = !!token;
 
   return (
     <BrowserRouter>
@@ -70,10 +72,10 @@ function App() {
 
         <main className="container mx-auto px-4 py-8 flex-1">
           <Routes>
-            <Route path="/login" element={<Login />} />
+            <Route path="/login" element={<Login onLogin={(t) => setToken(t)} />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/projects" element={<PrivateRoute><Projects /></PrivateRoute>} />
-            <Route path="/projects/:id" element={<PrivateRoute><ProjectDetails /></PrivateRoute>} />
+            <Route path="/projects" element={<PrivateRoute isLoggedIn={isLoggedIn}><Projects /></PrivateRoute>} />
+            <Route path="/projects/:id" element={<PrivateRoute isLoggedIn={isLoggedIn}><ProjectDetails /></PrivateRoute>} />
             <Route path="/" element={<Navigate to="/projects" />} />
           </Routes>
         </main>

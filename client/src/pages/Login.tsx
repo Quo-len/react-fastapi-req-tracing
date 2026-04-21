@@ -2,7 +2,11 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authApi } from '../api/api';
 
-const Login: React.FC = () => {
+interface LoginProps {
+  onLogin: (token: string) => void;
+}
+
+const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -12,7 +16,9 @@ const Login: React.FC = () => {
     e.preventDefault();
     try {
       const res = await authApi.login({ username, password });
-      localStorage.setItem('token', res.data.access_token);
+      const token = res.data.access_token;
+      localStorage.setItem('token', token);
+      onLogin(token);
       navigate('/projects');
     } catch (err) {
       setError('Невірне ім’я користувача або пароль');

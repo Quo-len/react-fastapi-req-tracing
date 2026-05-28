@@ -43,26 +43,38 @@ export const getDagreLayout = (
 };
 
 export const getForceLayout = (nodes: Node[], edges: Edge[]) => {
+  // Create copies of nodes and edges to prevent D3 from mutating the originals
+  // in a way that React Flow doesn't understand (e.g., source/target becoming objects)
+  const simulationNodes = nodes.map((n) => ({ ...n, x: n.position.x, y: n.position.y }));
+  const simulationLinks = edges.map((e) => ({ ...e }));
+
   const simulation = d3
-    .forceSimulation(nodes as any)
+    .forceSimulation(simulationNodes as any)
     .force(
       "link",
       d3
-        .forceLink(edges)
+        .forceLink(simulationLinks)
         .id((d: any) => d.id)
-        .distance(220),
+        .distance(250),
     )
-    .force("charge", d3.forceManyBody().strength(-600))
-    .force("center", d3.forceCenter(400, 300))
-    .force("collide", d3.forceCollide().radius(130))
+    .force("charge", d3.forceManyBody().strength(-1000))
+    .force("center", d3.forceCenter(500, 400))
+    .force("collide", d3.forceCollide().radius(140))
     .stop();
 
+  // Run simulation synchronously
   for (let i = 0; i < 300; ++i) simulation.tick();
 
-  const layoutedNodes = nodes.map((node: any) => {
-    node.position = { x: node.x, y: node.y };
-    return node;
+  const layoutedNodes = nodes.map((node, index) => {
+    const simNode = simulationNodes[index];
+    return {
+      ...node,
+      position: { x: simNode.x, y: simNode.y },
+    };
   });
 
-  return { nodes: layoutedNodes, edges };
+  // Return the original edges, or a copy that ensures source/target remain strings
+  const layoutedEdges = edges.map((e) => ({ ...e }));
+
+  return { nodes: layoutedNodes, edges: layoutedEdges };
 };

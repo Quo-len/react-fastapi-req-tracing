@@ -142,7 +142,7 @@ const Flow: React.FC<GraphProps> = ({
             ...params,
             type: "smart",
             label: "1.00",
-            data: { onEdgeDelete },
+            data: { onEdgeDelete, onEdgeAccept },
             animated: true,
           },
           eds,

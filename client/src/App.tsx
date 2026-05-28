@@ -1,23 +1,38 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Projects from './pages/Projects';
-import ProjectDetails from './pages/ProjectDetails';
-import './App.css';
-import { LayoutDashboard, LogOut, Folders, Zap } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Projects from "./pages/Projects";
+import ProjectDetails from "./pages/ProjectDetails";
+import "./App.css";
+import {
+  LayoutDashboard,
+  LogOut,
+  Folders,
+  Zap,
+  GitPullRequest,
+  GitPullRequestIcon,
+} from "lucide-react";
 
-const PrivateRoute = ({ children, isLoggedIn }: { children: React.ReactNode, isLoggedIn: boolean }) => {
+const PrivateRoute = ({
+  children,
+  isLoggedIn,
+}: {
+  children: React.ReactNode;
+  isLoggedIn: boolean;
+}) => {
   return isLoggedIn ? <>{children}</> : <Navigate to="/login" />;
 };
 
 function App() {
-  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+  const [token, setToken] = useState<string | null>(
+    localStorage.getItem("token"),
+  );
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    localStorage.removeItem("token");
     setToken(null);
-    window.location.href = '/login';
+    window.location.href = "/login";
   };
 
   const isLoggedIn = !!token;
@@ -29,7 +44,7 @@ function App() {
           <div className="flex items-center gap-8">
             <Link to="/projects" className="flex items-center gap-2 group">
               <div className="bg-blue-600 p-1.5 rounded-lg text-white group-hover:bg-blue-700 transition">
-                <Zap size={20} fill="currentColor" />
+                <GitPullRequestIcon size={20} fill="currentColor" />
               </div>
               <h1 className="text-xl font-black text-gray-900 tracking-tight group-hover:text-blue-600 transition">
                 Traceability<span className="text-blue-600">Tool</span>
@@ -38,8 +53,8 @@ function App() {
 
             {isLoggedIn && (
               <div className="hidden md:flex items-center gap-1">
-                <Link 
-                  to="/projects" 
+                <Link
+                  to="/projects"
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-100 hover:text-blue-600 transition"
                 >
                   <Folders size={18} />
@@ -53,7 +68,7 @@ function App() {
             {isLoggedIn ? (
               <div className="flex items-center gap-3">
                 <div className="h-8 w-[1px] bg-gray-200 mx-2 hidden md:block"></div>
-                <button 
+                <button
                   onClick={handleLogout}
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold text-red-600 hover:bg-red-50 transition"
                 >
@@ -63,8 +78,18 @@ function App() {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <Link to="/login" className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-blue-600 transition">Увійти</Link>
-                <Link to="/register" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition shadow-sm">Реєстрація</Link>
+                <Link
+                  to="/login"
+                  className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-blue-600 transition"
+                >
+                  Увійти
+                </Link>
+                <Link
+                  to="/register"
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition shadow-sm"
+                >
+                  Реєстрація
+                </Link>
               </div>
             )}
           </div>
@@ -72,14 +97,31 @@ function App() {
 
         <main className="container mx-auto px-4 py-8 flex-1">
           <Routes>
-            <Route path="/login" element={<Login onLogin={(t) => setToken(t)} />} />
+            <Route
+              path="/login"
+              element={<Login onLogin={(t) => setToken(t)} />}
+            />
             <Route path="/register" element={<Register />} />
-            <Route path="/projects" element={<PrivateRoute isLoggedIn={isLoggedIn}><Projects /></PrivateRoute>} />
-            <Route path="/projects/:id" element={<PrivateRoute isLoggedIn={isLoggedIn}><ProjectDetails /></PrivateRoute>} />
+            <Route
+              path="/projects"
+              element={
+                <PrivateRoute isLoggedIn={isLoggedIn}>
+                  <Projects />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/projects/:id"
+              element={
+                <PrivateRoute isLoggedIn={isLoggedIn}>
+                  <ProjectDetails />
+                </PrivateRoute>
+              }
+            />
             <Route path="/" element={<Navigate to="/projects" />} />
           </Routes>
         </main>
-        
+
         <footer className="bg-white border-t border-gray-200 py-6 text-center text-gray-400 text-xs font-medium">
           © 2026 Requirements Traceability Tool. Всі права захищено.
         </footer>

@@ -1,9 +1,11 @@
 # Requirements Traceability - Client
 
 ## 🖥 Overview
+
 The frontend of the Requirements Traceability Tool is a modern React application built with Vite and TypeScript. It provides an intuitive interface for managing projects, running tracing algorithms, and visualizing complex relationships between requirements.
 
 ## 🛠 Tech Stack
+
 - **Framework:** [React 19](https://react.dev/)
 - **Build Tool:** [Vite](https://vitejs.dev/)
 - **Styling:** [Tailwind CSS 4](https://tailwindcss.com/)
@@ -13,6 +15,7 @@ The frontend of the Requirements Traceability Tool is a modern React application
 - **HTTP Client:** [Axios](https://axios-http.com/)
 
 ## ✨ Features
+
 - **Dynamic Dashboards:** Overview of projects and tracing stats.
 - **Interactive Matrix:** Filterable and editable traceability matrix.
 - **Advanced Graphing:** Auto-layout graph visualization of requirement dependencies.
@@ -22,22 +25,27 @@ The frontend of the Requirements Traceability Tool is a modern React application
 ## 🚀 Getting Started
 
 ### Installation
+
 ```bash
 npm install
 ```
 
 ### Development
+
 ```bash
 npm run dev
 ```
 
 ### Build
+
 ```bash
 npm run build
 ```
 
 ## ⚙️ Configuration
+
 Create a `.env` file in the `client` directory (if not present):
+
 ```env
 VITE_API_URL=http://localhost:8000
 ```

@@ -1,9 +1,6 @@
-from pydantic import BaseModel, Field, ConfigDict, BeforeValidator
-from typing import List, Optional, Annotated
+from pydantic import BaseModel, Field, ConfigDict
+from typing import List, Optional
 from datetime import datetime
-
-# Custom type to handle MongoDB ObjectId conversion to string
-PyObjectId = Annotated[str, BeforeValidator(str)]
 
 class UserBase(BaseModel):
     username: str
@@ -12,10 +9,10 @@ class UserCreate(UserBase):
     password: str = Field(..., min_length=8, max_length=72)
 
 class UserOut(UserBase):
-    id: PyObjectId = Field(alias="_id")
+    id: str = Field(alias="_id")
     is_active: bool
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 class ProjectBase(BaseModel):
     name: str
@@ -25,11 +22,11 @@ class ProjectCreate(ProjectBase):
     pass
 
 class ProjectOut(ProjectBase):
-    id: PyObjectId = Field(alias="_id")
+    id: str = Field(alias="_id")
     owner_id: str
     created_at: datetime
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 class RequirementBase(BaseModel):
     custom_id: str
@@ -40,10 +37,13 @@ class RequirementCreate(RequirementBase):
     project_id: str
 
 class RequirementOut(RequirementBase):
-    id: PyObjectId = Field(alias="_id")
+    id: str = Field(alias="_id")
     project_id: str
+    custom_id: str
+    text: str
+    file_name: str
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 class LinkBase(BaseModel):
     source_id: str
@@ -53,14 +53,23 @@ class LinkBase(BaseModel):
     is_manual: bool = False
     is_applied: bool = False
     experiment_id: Optional[str] = None
+    project_id: Optional[str] = None
 
 class LinkCreate(LinkBase):
     pass
 
 class LinkOut(LinkBase):
-    id: PyObjectId = Field(alias="_id")
+    id: str = Field(alias="_id")
+    source_id: str
+    target_id: str
+    similarity_score: float
+    method: str
+    is_manual: bool
+    is_applied: bool
+    experiment_id: Optional[str]
+    project_id: str
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 class ExperimentBase(BaseModel):
     method: str
@@ -71,14 +80,16 @@ class ExperimentCreate(ExperimentBase):
     execution_time: float
 
 class ExperimentOut(ExperimentBase):
-    id: PyObjectId = Field(alias="_id")
+    id: str = Field(alias="_id")
     project_id: str
+    method: str
+    threshold: float
     execution_time: float
     created_at: datetime
     link_count: int = 0
-    links: Optional[List[LinkOut]] = None # Added links
+    links: Optional[List[LinkOut]] = None
 
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 class Token(BaseModel):
     access_token: str

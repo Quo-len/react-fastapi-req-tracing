@@ -45,7 +45,11 @@ export const getDagreLayout = (
 export const getForceLayout = (nodes: Node[], edges: Edge[]) => {
   // Create copies of nodes and edges to prevent D3 from mutating the originals
   // in a way that React Flow doesn't understand (e.g., source/target becoming objects)
-  const simulationNodes = nodes.map((n) => ({ ...n, x: n.position.x, y: n.position.y }));
+  const simulationNodes = nodes.map((n) => ({
+    ...n,
+    x: n.position.x,
+    y: n.position.y,
+  }));
   const simulationLinks = edges.map((e) => ({ ...e }));
 
   const simulation = d3

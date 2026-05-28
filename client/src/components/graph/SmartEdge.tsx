@@ -109,9 +109,11 @@ const SmartEdge = ({
 
   // Use styling from props or calculate based on score
   const score = data?.score || parseFloat(label?.toString() || "0.5");
-  const strokeWidth = style?.strokeWidth || (1 + score * 4);
-  const stroke = style?.stroke || (score > 0.7 ? "#2563eb" : score > 0.4 ? "#3b82f6" : "#93c5fd");
-  
+  const strokeWidth = style?.strokeWidth || 1 + score * 4;
+  const stroke =
+    style?.stroke ||
+    (score > 0.7 ? "#2563eb" : score > 0.4 ? "#3b82f6" : "#93c5fd");
+
   const edgeStyle = {
     ...style,
     strokeWidth,
@@ -152,11 +154,17 @@ const SmartEdge = ({
                 {label}
               </div>
               {sourceLabel && (
-                <div 
+                <div
                   className="text-[8px] font-black uppercase px-1 rounded mt-0.5 shadow-sm"
-                  style={{ 
-                    backgroundColor: isManual ? '#10b981' : isApplied ? '#6366f1' : isPreview ? '#fbbf24' : '#3b82f6',
-                    color: (isPreview || isManual) ? 'black' : 'white'
+                  style={{
+                    backgroundColor: isManual
+                      ? "#10b981"
+                      : isApplied
+                        ? "#6366f1"
+                        : isPreview
+                          ? "#fbbf24"
+                          : "#3b82f6",
+                    color: isPreview || isManual ? "black" : "white",
                   }}
                 >
                   {sourceLabel}

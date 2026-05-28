@@ -4,7 +4,10 @@ from typing import Optional
 from jose import JWTError, jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from database import get_db
+from models.models import User
 
 SECRET_KEY = "your-secret-key"
 ALGORITHM = "HS256"
@@ -19,17 +22,17 @@ def verify_password(plain_password: str, hashed_password: str):
     )
 
 def get_password_hash(password: str):
-    # bcrypt.hashpw returns bytes, we decode to string for storage
     return bcrypt.hashpw(
         password.encode('utf-8'), 
         bcrypt.gensalt()
     ).decode('utf-8')
 
-async def authenticate_user(db, username: str, password: str):
-    user = await db["users"].find_one({"username": username})
+async def authenticate_user(db: AsyncSession, username: str, password: str):
+    result = await db.execute(select(User).where(User.username == username))
+    user = result.scalars().first()
     if not user:
         return False
-    if not verify_password(password, user["hashed_password"]):
+    if not verify_password(password, user.hashed_password):
         return False
     return user
 
@@ -43,7 +46,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
-async def get_current_user(token: str = Depends(oauth2_scheme), db=Depends(get_db)):
+async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -56,7 +59,8 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db=Depends(get_d
             raise credentials_exception
     except JWTError:
         raise credentials_exception
-    user = await db["users"].find_one({"username": username})
+    result = await db.execute(select(User).where(User.username == username))
+    user = result.scalars().first()
     if user is None:
         raise credentials_exception
     return user

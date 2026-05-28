@@ -1,71 +1,56 @@
-from pydantic import BaseModel, Field, ConfigDict, BeforeValidator
-from typing import List, Optional, Annotated
+import uuid
 from datetime import datetime
-from bson import ObjectId
+from sqlalchemy import Column, String, Float, Boolean, DateTime, Text
+from database import Base
 
-# Custom type to handle MongoDB ObjectId conversion to string
-PyObjectId = Annotated[str, BeforeValidator(str)]
+def generate_uuid():
+    return str(uuid.uuid4())
 
-class User(BaseModel):
-    id: PyObjectId = Field(default_factory=lambda: str(ObjectId()), alias="_id")
-    username: str
-    hashed_password: str
-    is_active: bool = True
+class User(Base):
+    __tablename__ = "users"
+    
+    id = Column(String, primary_key=True, index=True, default=generate_uuid)
+    username = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    is_active = Column(Boolean, default=True)
 
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True,
-    )
+class Project(Base):
+    __tablename__ = "projects"
+    
+    id = Column(String, primary_key=True, index=True, default=generate_uuid)
+    name = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+    owner_id = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
-class Project(BaseModel):
-    id: PyObjectId = Field(default_factory=lambda: str(ObjectId()), alias="_id")
-    name: str
-    description: Optional[str] = None
-    owner_id: str 
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+class Requirement(Base):
+    __tablename__ = "requirements"
+    
+    id = Column(String, primary_key=True, index=True, default=generate_uuid)
+    custom_id = Column(String, nullable=False)
+    text = Column(Text, nullable=False)
+    project_id = Column(String, nullable=False)
+    file_name = Column(String, nullable=False)
 
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True,
-    )
+class Link(Base):
+    __tablename__ = "links"
+    
+    id = Column(String, primary_key=True, index=True, default=generate_uuid)
+    source_id = Column(String, nullable=False)
+    target_id = Column(String, nullable=False)
+    similarity_score = Column(Float, nullable=False)
+    method = Column(String, nullable=False)
+    is_manual = Column(Boolean, default=False)
+    is_applied = Column(Boolean, default=False)
+    experiment_id = Column(String, nullable=True)
+    project_id = Column(String, nullable=False)
 
-class Requirement(BaseModel):
-    id: PyObjectId = Field(default_factory=lambda: str(ObjectId()), alias="_id")
-    custom_id: str
-    text: str
-    project_id: str
-    file_name: str
-
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True,
-    )
-
-class Link(BaseModel):
-    id: PyObjectId = Field(default_factory=lambda: str(ObjectId()), alias="_id")
-    source_id: str 
-    target_id: str 
-    similarity_score: float
-    method: str
-    is_manual: bool = False
-    is_applied: bool = False
-    experiment_id: Optional[str] = None
-    project_id: Optional[str] = None # Ensure project_id is present
-
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True,
-    )
-
-class Experiment(BaseModel):
-    id: PyObjectId = Field(default_factory=lambda: str(ObjectId()), alias="_id")
-    project_id: str
-    method: str
-    threshold: float
-    execution_time: float
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True,
-    )
+class Experiment(Base):
+    __tablename__ = "experiments"
+    
+    id = Column(String, primary_key=True, index=True, default=generate_uuid)
+    project_id = Column(String, nullable=False)
+    method = Column(String, nullable=False)
+    threshold = Column(Float, nullable=False)
+    execution_time = Column(Float, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

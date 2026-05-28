@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { projectApi } from '../api/api';
-import { Trash2, Edit2, Plus } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { projectApi } from "../api/api";
+import { Trash2, Edit2, Plus } from "lucide-react";
 
 const Projects: React.FC = () => {
   const [projects, setProjects] = useState<any[]>([]);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,8 +31,8 @@ const Projects: React.FC = () => {
       } else {
         await projectApi.createProject({ name, description });
       }
-      setName('');
-      setDescription('');
+      setName("");
+      setDescription("");
       fetchProjects();
     } catch (err) {
       console.error(err);
@@ -40,7 +40,11 @@ const Projects: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('Ви впевнені, що хочете видалити цей проєкт та всі його дані?')) {
+    if (
+      window.confirm(
+        "Ви впевнені, що хочете видалити цей проєкт та всі його дані?",
+      )
+    ) {
       try {
         await projectApi.deleteProject(id);
         fetchProjects();
@@ -53,45 +57,56 @@ const Projects: React.FC = () => {
   const startEdit = (p: any) => {
     setEditingId(p._id);
     setName(p.name);
-    setDescription(p.description || '');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setDescription(p.description || "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (
     <div className="space-y-8">
       <h1 className="text-3xl font-bold text-gray-900">Мої Проєкти</h1>
-      
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1">
           <h2 className="text-xl font-bold mb-4 text-gray-800">
-            {editingId ? 'Редагувати проєкт' : 'Створити новий проєкт'}
+            {editingId ? "Редагувати проєкт" : "Створити новий проєкт"}
           </h2>
-          <form onSubmit={handleCreateOrUpdate} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
+          <form
+            onSubmit={handleCreateOrUpdate}
+            className="bg-white p-6 rounded-lg shadow-sm border border-gray-100"
+          >
             <div className="mb-4">
-              <label className="block mb-1 text-sm font-medium text-gray-700">Назва проєкту</label>
-              <input 
+              <label className="block mb-1 text-sm font-medium text-gray-700">
+                Назва проєкту
+              </label>
+              <input
                 className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none"
-                value={name} 
-                onChange={e => setName(e.target.value)} 
-                required 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
               />
             </div>
             <div className="mb-4">
-              <label className="block mb-1 text-sm font-medium text-gray-700">Опис</label>
-              <textarea 
+              <label className="block mb-1 text-sm font-medium text-gray-700">
+                Опис
+              </label>
+              <textarea
                 className="w-full border p-2 rounded h-24 focus:ring-2 focus:ring-blue-500 outline-none"
-                value={description} 
-                onChange={e => setDescription(e.target.value)} 
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
               />
             </div>
             <div className="flex gap-2">
               <button className="flex-1 bg-blue-600 text-white p-2 rounded font-bold hover:bg-blue-700 transition">
-                {editingId ? 'Оновити' : 'Створити'}
+                {editingId ? "Оновити" : "Створити"}
               </button>
               {editingId && (
-                <button 
-                  type="button" 
-                  onClick={() => { setEditingId(null); setName(''); setDescription(''); }}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null);
+                    setName("");
+                    setDescription("");
+                  }}
                   className="bg-gray-100 text-gray-600 p-2 rounded font-bold hover:bg-gray-200"
                 >
                   Скасувати
@@ -102,23 +117,43 @@ const Projects: React.FC = () => {
         </div>
 
         <div className="lg:col-span-2">
-          <h2 className="text-xl font-bold mb-4 text-gray-800">Існуючі проєкти</h2>
+          <h2 className="text-xl font-bold mb-4 text-gray-800">
+            Існуючі проєкти
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {projects.map(p => (
-              <div key={p._id} className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex flex-col justify-between group relative">
+            {projects.map((p) => (
+              <div
+                key={p._id}
+                className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 flex flex-col justify-between group relative"
+              >
                 <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => startEdit(p)} className="p-1 text-gray-400 hover:text-blue-600 transition" title="Редагувати">
+                  <button
+                    onClick={() => startEdit(p)}
+                    className="p-1 text-gray-400 hover:text-blue-600 transition"
+                    title="Редагувати"
+                  >
                     <Edit2 size={16} />
                   </button>
-                  <button onClick={() => handleDelete(p._id)} className="p-1 text-gray-400 hover:text-red-600 transition" title="Видалити">
+                  <button
+                    onClick={() => handleDelete(p._id)}
+                    className="p-1 text-gray-400 hover:text-red-600 transition"
+                    title="Видалити"
+                  >
                     <Trash2 size={16} />
                   </button>
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900 mb-2 pr-12">{p.name}</h3>
-                  <p className="text-gray-500 text-sm mb-4 line-clamp-3">{p.description || 'Немає опису'}</p>
+                  <h3 className="text-lg font-bold text-gray-900 mb-2 pr-12">
+                    {p.name}
+                  </h3>
+                  <p className="text-gray-500 text-sm mb-4 line-clamp-3">
+                    {p.description || "Немає опису"}
+                  </p>
                 </div>
-                <Link to={`/projects/${p._id}`} className="text-blue-600 font-bold hover:text-blue-800 transition flex items-center gap-1">
+                <Link
+                  to={`/projects/${p._id}`}
+                  className="text-blue-600 font-bold hover:text-blue-800 transition flex items-center gap-1"
+                >
                   Переглянути деталі &rarr;
                 </Link>
               </div>

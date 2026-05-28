@@ -1,25 +1,28 @@
 services:
-  mongo:
-    image: mongo:latest
-    container_name: traceability_mongo
+  db:
+    image: postgres:15-alpine
+    container_name: traceability_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: traceability_db
     ports:
-      - "27017:27017"
+      - "5432:5432"
     volumes:
-      - mongo_data:/data/db
+      - postgres_data:/var/lib/postgresql/data
     restart: always
 
-  mongo-express:
-    image: mongo-express:latest
-    container_name: traceability_mongo_express
-    restart: always
-    depends_on:
-      - mongo
-    ports:
-      - "8081:8081"
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: traceability_pgadmin
     environment:
-      ME_CONFIG_MONGODB_SERVER: mongo
-      ME_CONFIG_BASICAUTH_USERNAME: admin
-      ME_CONFIG_BASICAUTH_PASSWORD: pass
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    restart: always
 
 volumes:
-  mongo_data:
+  postgres_data:

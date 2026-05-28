@@ -20,8 +20,8 @@ This project implements various Natural Language Processing (NLP) and Informatio
 
 ## 🛠 Tech Stack
 - **Frontend:** React (TypeScript), Vite, Tailwind CSS, React Flow, Axios.
-- **Backend:** FastAPI (Python), MongoDB (Motor), Scikit-learn, Sentence-Transformers.
-- **Infrastructure:** Docker (for MongoDB).
+- **Backend:** FastAPI (Python), PostgreSQL (SQLAlchemy), Scikit-learn, Sentence-Transformers.
+- **Infrastructure:** Docker (for PostgreSQL & pgAdmin).
 
 ## 📂 Project Structure
 ```text
@@ -29,7 +29,7 @@ This project implements various Natural Language Processing (NLP) and Informatio
 ├── server/          # FastAPI backend & tracing logic
 ├── testData/        # Sample requirements for testing (RU, UA, EN)
 ├── GEMINI.md        # Detailed project documentation (Ukrainian)
-└── docker-compose.yaml # Infrastructure (MongoDB)
+└── docker-compose.yaml # Infrastructure (PostgreSQL & pgAdmin)
 ```
 
 ## 🏁 Getting Started
@@ -37,10 +37,10 @@ This project implements various Natural Language Processing (NLP) and Informatio
 ### Prerequisites
 - Node.js (v18+)
 - Python (v3.10+)
-- Docker (for MongoDB)
+- Docker (for PostgreSQL & pgAdmin)
 
 ### 1. Database Setup
-Start the MongoDB container:
+Start the PostgreSQL container:
 ```bash
 docker-compose up -d
 ```

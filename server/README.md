@@ -7,7 +7,7 @@ The backend is a high-performance API built with FastAPI that handles data persi
 ## 🛠 Tech Stack
 
 - **Framework:** [FastAPI](https://fastapi.tiangolo.com/)
-- **Database:** [MongoDB](https://www.mongodb.com/) with [Motor](https://motor.readthedocs.io/) (Async Driver)
+- **Database:** [PostgreSQL](https://www.postgresql.org/) with [SQLAlchemy](https://www.sqlalchemy.org/) and [asyncpg](https://magicstack.github.io/asyncpg/)
 - **NLP & ML:**
   - [Scikit-learn](https://scikit-learn.org/) (TF-IDF, LSA, Cosine Similarity)
   - [Sentence-Transformers](https://www.sbert.net/) (BERT/Transformer models)
@@ -28,7 +28,7 @@ The server implements several methods to identify links between requirements:
 ### Prerequisites
 
 - Python 3.10+
-- MongoDB instance (running via Docker or locally)
+- PostgreSQL instance (running via Docker or locally)
 
 ### Installation
 
@@ -39,7 +39,7 @@ The server implements several methods to identify links between requirements:
    ```
 2. Install dependencies:
    ```bash
-   pip install fastapi uvicorn motor python-dotenv scikit-learn sentence-transformers pydantic[email] passlib[bcrypt] python-jose[cryptography] huggingface_hub
+   pip install -r requirements.txt
    ```
 
 ### Running the Server
@@ -60,7 +60,7 @@ Once the server is running, you can access the interactive API docs:
 Create a `.env` file in the `server` directory:
 
 ```env
-MONGODB_URL=mongodb://localhost:27017
+DATABASE_URL=postgresql+asyncpg://postgres:password@localhost:5432/traceability_db
 SECRET_KEY=your_super_secret_key
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30

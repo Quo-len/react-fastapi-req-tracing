@@ -1,11 +1,14 @@
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.ext.declarative import declarative_base
 
-MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
-DB_NAME = "traceability_db"
+POSTGRES_URL = os.getenv("DATABASE_URL", "postgresql+asyncpg://postgres:password@localhost:5432/traceability_db")
 
-client = AsyncIOMotorClient(MONGODB_URL)
-db = client[DB_NAME]
+engine = create_async_engine(POSTGRES_URL, echo=False)
+AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
-def get_db():
-    return db
+Base = declarative_base()
+
+async def get_db():
+    async with AsyncSessionLocal() as session:
+        yield session

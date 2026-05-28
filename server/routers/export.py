@@ -1,45 +1,48 @@
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from sqlalchemy import and_, or_
 from database import get_db
+from models.models import Project, Requirement, Link, User
 from auth import get_current_user
-from bson import ObjectId
 import io
 import csv
 
 router = APIRouter(prefix="/export", tags=["export"])
 
 @router.get("/{project_id}/csv")
-async def export_csv(project_id: str, experiment_id: str = None, db=Depends(get_db), current_user=Depends(get_current_user)):
-    # Verify project access
-    project = await db["projects"].find_one({"_id": ObjectId(project_id), "owner_id": str(current_user["_id"])})
+async def export_csv(project_id: str, experiment_id: str = None, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
+    project = result.scalars().first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    query = {}
-    if experiment_id:
-        query["experiment_id"] = experiment_id
-    
-    reqs = await db["requirements"].find({"project_id": project_id}).to_list(length=1000)
-    req_map = {str(r["_id"]): r["custom_id"] for r in reqs}
+    req_result = await db.execute(select(Requirement).where(Requirement.project_id == project_id))
+    reqs = req_result.scalars().all()
+    req_map = {r.id: r.custom_id for r in reqs}
     req_ids = list(req_map.keys())
     
-    query["source_id"] = {"$in": req_ids}
-    links = await db["links"].find(query).to_list(length=5000)
+    if experiment_id:
+        link_result = await db.execute(select(Link).where(and_(Link.source_id.in_(req_ids), Link.experiment_id == experiment_id)))
+    else:
+        link_result = await db.execute(select(Link).where(Link.source_id.in_(req_ids)))
+        
+    links = link_result.scalars().all()
 
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["Source ID", "Target ID", "Similarity Score", "Method", "Is Manual"])
 
     for link in links:
-        source_id = req_map.get(link["source_id"], link["source_id"])
-        target_id = req_map.get(link["target_id"], link["target_id"])
+        source_id = req_map.get(link.source_id, link.source_id)
+        target_id = req_map.get(link.target_id, link.target_id)
         writer.writerow([
             source_id,
             target_id,
-            link["similarity_score"],
-            link["method"],
-            link["is_manual"]
+            link.similarity_score,
+            link.method,
+            link.is_manual
         ])
 
     output.seek(0)

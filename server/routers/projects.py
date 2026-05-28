@@ -35,7 +35,7 @@ async def get_project(project_id: str, db: AsyncSession = Depends(get_db), curre
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
     return project
 
 @router.put("/{project_id}", response_model=schemas.ProjectOut)
@@ -43,7 +43,7 @@ async def update_project(project_id: str, project_update: schemas.ProjectCreate,
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
     
     project.name = project_update.name
     project.description = project_update.description
@@ -56,21 +56,21 @@ async def delete_project(project_id: str, db: AsyncSession = Depends(get_db), cu
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
     
     await db.execute(delete(Project).where(Project.id == project_id))
     await db.execute(delete(Requirement).where(Requirement.project_id == project_id))
     await db.execute(delete(Experiment).where(Experiment.project_id == project_id))
     await db.execute(delete(Link).where(Link.project_id == project_id))
     await db.commit()
-    return {"message": "Проєкт та всі пов'язані дані видалено"}
+    return {"message": "Project and all associated data deleted"}
 
 @router.post("/{project_id}/requirements", response_model=schemas.RequirementOut)
 async def add_requirement_manual(project_id: str, requirement: schemas.RequirementBase, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
     
     new_req = Requirement(
         custom_id=requirement.custom_id,
@@ -88,7 +88,7 @@ async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: As
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
     
     content = await file.read()
     try:
@@ -97,7 +97,7 @@ async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: As
         try:
             text = content.decode("cp1251")
         except UnicodeDecodeError:
-            raise HTTPException(status_code=400, detail="Неможливо прочитати файл. Використовуйте кодування UTF-8 або CP1251")
+            raise HTTPException(status_code=400, detail="Cannot read file. Please use UTF-8 or CP1251 encoding")
     
     lines = text.split("\n")
     reqs = []
@@ -150,7 +150,7 @@ async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: As
         db.add_all(reqs)
         await db.commit()
     
-    return {"message": f"Успішно завантажено {len(reqs)} вимог"}
+    return {"message": f"Successfully uploaded {len(reqs)} requirements"}
 
 @router.get("/{project_id}/requirements", response_model=List[schemas.RequirementOut])
 async def get_requirements(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -162,12 +162,12 @@ async def update_requirement(project_id: str, req_id: str, req_update: schemas.R
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
         
     req_result = await db.execute(select(Requirement).where(and_(Requirement.id == req_id, Requirement.project_id == project_id)))
     req = req_result.scalars().first()
     if not req:
-        raise HTTPException(status_code=404, detail="Вимогу не знайдено")
+        raise HTTPException(status_code=404, detail="Requirement not found")
         
     req.text = req_update.text
     req.custom_id = req_update.custom_id
@@ -180,7 +180,7 @@ async def delete_all_requirements(project_id: str, db: AsyncSession = Depends(ge
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
         
     reqs_res = await db.execute(select(Requirement).where(Requirement.project_id == project_id))
     req_ids = [r.id for r in reqs_res.scalars().all()]
@@ -189,33 +189,33 @@ async def delete_all_requirements(project_id: str, db: AsyncSession = Depends(ge
     if req_ids:
         await db.execute(delete(Link).where(or_(Link.source_id.in_(req_ids), Link.target_id.in_(req_ids))))
     await db.commit()
-    return {"message": "Усі вимоги та їх зв'язки видалено"}
+    return {"message": "All requirements and their links deleted"}
 
 @router.delete("/{project_id}/requirements/batch")
 async def delete_requirements_batch(project_id: str, req_ids: List[str], db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
         
     await db.execute(delete(Requirement).where(and_(Requirement.id.in_(req_ids), Requirement.project_id == project_id)))
     await db.execute(delete(Link).where(or_(Link.source_id.in_(req_ids), Link.target_id.in_(req_ids))))
     await db.commit()
-    return {"message": f"Видалено {len(req_ids)} вимог та їх зв'язки"}
+    return {"message": f"Deleted {len(req_ids)} requirements and their links"}
 
 @router.delete("/{project_id}/requirements/{req_id}")
 async def delete_requirement(project_id: str, req_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
     project = result.scalars().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Проєкт не знайдено")
+        raise HTTPException(status_code=404, detail="Project not found")
         
     req_res = await db.execute(select(Requirement).where(and_(Requirement.id == req_id, Requirement.project_id == project_id)))
     req = req_res.scalars().first()
     if not req:
-        raise HTTPException(status_code=404, detail="Вимогу не знайдено")
+        raise HTTPException(status_code=404, detail="Requirement not found")
         
     await db.execute(delete(Requirement).where(Requirement.id == req_id))
     await db.execute(delete(Link).where(or_(Link.source_id == req_id, Link.target_id == req_id)))
     await db.commit()
-    return {"message": "Вимогу та її зв'язки видалено"}
+    return {"message": "Requirement and its links deleted"}

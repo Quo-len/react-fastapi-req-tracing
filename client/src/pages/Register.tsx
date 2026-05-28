@@ -11,7 +11,7 @@ const Register: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 8) {
-      setError("Пароль повинен містити не менше 8 символів");
+      setError("Password must be at least 8 characters long");
       return;
     }
     try {
@@ -19,10 +19,10 @@ const Register: React.FC = () => {
       navigate("/login");
     } catch (err: any) {
       if (err.response?.status === 422) {
-        setError("Некоректні дані. Перевірте довжину пароля (мін. 8 символів)");
+        setError("Invalid data. Check password length (min. 8 characters)");
       } else {
         setError(
-          "Помилка реєстрації. Можливо, це ім’я користувача вже зайняте.",
+          "Registration error. Maybe this username is already taken.",
         );
       }
     }
@@ -31,7 +31,7 @@ const Register: React.FC = () => {
   return (
     <div className="max-w-md mx-auto mt-20 p-6 bg-white rounded-lg shadow-md border border-gray-100">
       <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">
-        Реєстрація
+        Register
       </h2>
       {error && (
         <p className="text-red-500 mb-4 text-sm text-center bg-red-50 p-2 rounded">
@@ -41,7 +41,7 @@ const Register: React.FC = () => {
       <form onSubmit={handleSubmit}>
         <div className="mb-4">
           <label className="block mb-1 text-sm font-medium text-gray-700">
-            Ім’я користувача
+            Username
           </label>
           <input
             className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none"
@@ -52,7 +52,7 @@ const Register: React.FC = () => {
         </div>
         <div className="mb-6">
           <label className="block mb-1 text-sm font-medium text-gray-700">
-            Пароль
+            Password
           </label>
           <input
             type="password"
@@ -63,13 +63,13 @@ const Register: React.FC = () => {
           />
         </div>
         <button className="w-full bg-green-600 text-white p-2 rounded font-bold hover:bg-green-700 transition">
-          Зареєструватися
+          Sign up
         </button>
       </form>
       <p className="mt-4 text-center text-sm text-gray-600">
-        Вже маєте акаунт?{" "}
+        Already have an account?{" "}
         <Link to="/login" className="text-blue-600 hover:underline">
-          Увійти
+          Login
         </Link>
       </p>
     </div>

@@ -58,7 +58,7 @@ function App() {
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold text-gray-600 hover:bg-gray-100 hover:text-blue-600 transition"
                 >
                   <Folders size={18} />
-                  Мої Проєкти
+                  My Projects
                 </Link>
               </div>
             )}
@@ -73,7 +73,7 @@ function App() {
                   className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold text-red-600 hover:bg-red-50 transition"
                 >
                   <LogOut size={18} />
-                  <span>Вийти</span>
+                  <span>Logout</span>
                 </button>
               </div>
             ) : (
@@ -82,13 +82,13 @@ function App() {
                   to="/login"
                   className="px-4 py-2 text-sm font-bold text-gray-600 hover:text-blue-600 transition"
                 >
-                  Увійти
+                  Login
                 </Link>
                 <Link
                   to="/register"
                   className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition shadow-sm"
                 >
-                  Реєстрація
+                  Register
                 </Link>
               </div>
             )}
@@ -123,7 +123,7 @@ function App() {
         </main>
 
         <footer className="bg-white border-t border-gray-200 py-6 text-center text-gray-400 text-xs font-medium">
-          © 2026 Requirements Traceability Tool. Всі права захищено.
+          © 2026 Requirements Traceability Tool. All rights reserved.
         </footer>
       </div>
     </BrowserRouter>

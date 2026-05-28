@@ -287,4 +287,4 @@ async def delete_experiment(project_id: str, experiment_id: str, db: AsyncSessio
     await db.execute(delete(Link).where(Link.experiment_id == experiment_id))
     await db.commit()
     
-    return {"message": "Експеримент та пов'язані зв'язки видалено"}
+    return {"message": "Experiment and associated links deleted"}

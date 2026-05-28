@@ -42,7 +42,7 @@ const Projects: React.FC = () => {
   const handleDelete = async (id: string) => {
     if (
       window.confirm(
-        "Ви впевнені, що хочете видалити цей проєкт та всі його дані?",
+        "Are you sure you want to delete this project and all its data?",
       )
     ) {
       try {
@@ -63,12 +63,12 @@ const Projects: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold text-gray-900">Мої Проєкти</h1>
+      <h1 className="text-3xl font-bold text-gray-900">My Projects</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1">
           <h2 className="text-xl font-bold mb-4 text-gray-800">
-            {editingId ? "Редагувати проєкт" : "Створити новий проєкт"}
+            {editingId ? "Edit project" : "Create new project"}
           </h2>
           <form
             onSubmit={handleCreateOrUpdate}
@@ -76,7 +76,7 @@ const Projects: React.FC = () => {
           >
             <div className="mb-4">
               <label className="block mb-1 text-sm font-medium text-gray-700">
-                Назва проєкту
+                Project Name
               </label>
               <input
                 className="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none"
@@ -87,7 +87,7 @@ const Projects: React.FC = () => {
             </div>
             <div className="mb-4">
               <label className="block mb-1 text-sm font-medium text-gray-700">
-                Опис
+                Description
               </label>
               <textarea
                 className="w-full border p-2 rounded h-24 focus:ring-2 focus:ring-blue-500 outline-none"
@@ -97,7 +97,7 @@ const Projects: React.FC = () => {
             </div>
             <div className="flex gap-2">
               <button className="flex-1 bg-blue-600 text-white p-2 rounded font-bold hover:bg-blue-700 transition">
-                {editingId ? "Оновити" : "Створити"}
+                {editingId ? "Update" : "Create"}
               </button>
               {editingId && (
                 <button
@@ -109,7 +109,7 @@ const Projects: React.FC = () => {
                   }}
                   className="bg-gray-100 text-gray-600 p-2 rounded font-bold hover:bg-gray-200"
                 >
-                  Скасувати
+                  Cancel
                 </button>
               )}
             </div>
@@ -118,7 +118,7 @@ const Projects: React.FC = () => {
 
         <div className="lg:col-span-2">
           <h2 className="text-xl font-bold mb-4 text-gray-800">
-            Існуючі проєкти
+            Existing Projects
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {projects.map((p) => (
@@ -130,14 +130,14 @@ const Projects: React.FC = () => {
                   <button
                     onClick={() => startEdit(p)}
                     className="p-1 text-gray-400 hover:text-blue-600 transition"
-                    title="Редагувати"
+                    title="Edit"
                   >
                     <Edit2 size={16} />
                   </button>
                   <button
                     onClick={() => handleDelete(p._id)}
                     className="p-1 text-gray-400 hover:text-red-600 transition"
-                    title="Видалити"
+                    title="Delete"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -147,20 +147,20 @@ const Projects: React.FC = () => {
                     {p.name}
                   </h3>
                   <p className="text-gray-500 text-sm mb-4 line-clamp-3">
-                    {p.description || "Немає опису"}
+                    {p.description || "No description"}
                   </p>
                 </div>
                 <Link
                   to={`/projects/${p._id}`}
                   className="text-blue-600 font-bold hover:text-blue-800 transition flex items-center gap-1"
                 >
-                  Переглянути деталі &rarr;
+                  View details &rarr;
                 </Link>
               </div>
             ))}
             {projects.length === 0 && (
               <div className="col-span-2 py-20 text-center bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
-                <p className="text-gray-500 italic">Проєктів поки немає.</p>
+                <p className="text-gray-500 italic">No projects yet.</p>
               </div>
             )}
           </div>

@@ -203,25 +203,25 @@ const Flow: React.FC<GraphProps> = ({
             onClick={() => onLayout("TB")}
             className="bg-white p-2 rounded border border-gray-200 shadow-sm hover:bg-gray-100 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
           >
-            <Layout size={12} className="rotate-180" /> Вертикально
+            <Layout size={12} className="rotate-180" /> Vertical
           </button>
           <button
             onClick={() => onLayout("LR")}
             className="bg-white p-2 rounded border border-gray-200 shadow-sm hover:bg-gray-100 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
           >
-            <Layout size={12} className="-rotate-90" /> Горизонтально
+            <Layout size={12} className="-rotate-90" /> Horizontal
           </button>
           <button
             onClick={() => onLayout("FORCE")}
             className="bg-blue-600 text-white p-2 rounded border border-blue-700 shadow-sm hover:bg-blue-700 flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
           >
-            <Cpu size={12} /> Збалансовано
+            <Cpu size={12} /> Balanced
           </button>
           <button
             onClick={() => fitView({ duration: 800 })}
             className="bg-gray-800 text-white p-2 rounded border border-gray-900 shadow-sm hover:bg-black flex items-center gap-1 text-[10px] font-bold uppercase tracking-tight transition-all"
           >
-            <Maximize size={12} /> Центрувати
+            <Maximize size={12} /> Center
           </button>
         </Panel>
       </ReactFlow>
@@ -235,7 +235,7 @@ const Flow: React.FC<GraphProps> = ({
           }}
         >
           <div className="font-bold text-blue-400 mb-1 flex items-center gap-1">
-            <MousePointer2 size={10} /> Зміст вимоги:
+            <MousePointer2 size={10} /> Requirement content:
           </div>
           {hoveredNodeText}
         </div>

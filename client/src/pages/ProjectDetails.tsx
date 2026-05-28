@@ -74,10 +74,10 @@ const ProjectDetails: React.FC = () => {
       const e = await tracingApi.getExperiments(id!);
       setExperiments(e.data);
       alert(
-        "Трасування виконано! Результати відображено у режимі попереднього перегляду (жовтим).",
+        "Tracing completed! Results are shown in preview mode (yellow).",
       );
     } catch (err) {
-      alert("Помилка виконання трасування");
+      alert("Tracing execution error");
     }
   };
 
@@ -85,37 +85,37 @@ const ProjectDetails: React.FC = () => {
     try {
       await tracingApi.applyExperiment(id!, expId);
       setPreviewLinks(null);
-      alert("Зв’язки експерименту успішно застосовано до проєкту!");
+      alert("Experiment links successfully applied to the project!");
       fetchData();
     } catch (err) {
-      alert("Не вдалося застосувати експеримент");
+      alert("Failed to apply experiment");
     }
   };
 
   const handleDeleteAllLinks = async () => {
     if (
       window.confirm(
-        "Ви впевнені, що хочете видалити УСІ зв’язки в цьому проєкті?",
+        "Are you sure you want to delete ALL links in this project?",
       )
     ) {
       try {
         await tracingApi.deleteAllLinks(id!);
         fetchData();
       } catch (err) {
-        alert("Помилка видалення зв’язків");
+        alert("Error deleting links");
       }
     }
   };
 
   const handleDeleteExpsBatch = async () => {
     if (
-      window.confirm(`Видалити ${selectedExps.size} обраних експериментів?`)
+      window.confirm(`Delete ${selectedExps.size} selected experiments?`)
     ) {
       try {
         await tracingApi.deleteExperimentsBatch(id!, Array.from(selectedExps));
         fetchData();
       } catch (err) {
-        alert("Помилка видалення експериментів");
+        alert("Error deleting experiments");
       }
     }
   };
@@ -123,14 +123,14 @@ const ProjectDetails: React.FC = () => {
   const handleDeleteAllExperiments = async () => {
     if (
       window.confirm(
-        "Ви впевнені, що хочете видалити УСІ експерименти та їх результати? Ця дія не вплине на поточні зв’язки проєкту.",
+        "Are you sure you want to delete ALL experiments and their results? This will not affect current project links.",
       )
     ) {
       try {
         await tracingApi.deleteAllExperiments(id!);
         fetchData();
       } catch (err) {
-        alert("Помилка видалення експериментів");
+        alert("Error deleting experiments");
       }
     }
   };
@@ -152,7 +152,7 @@ const ProjectDetails: React.FC = () => {
       setUploadFile(null);
       fetchData();
     } catch (err) {
-      alert("Завантаження не вдалося");
+      alert("Upload failed");
     }
   };
 
@@ -185,7 +185,7 @@ const ProjectDetails: React.FC = () => {
       link.click();
       link.remove();
     } catch (err) {
-      alert("Помилка експорту файлу");
+      alert("File export error");
     }
   };
 
@@ -202,17 +202,17 @@ const ProjectDetails: React.FC = () => {
           source_id: sourceId,
           target_id: targetId,
           similarity_score: 1.0,
-          method: "Ручний",
+          method: "Manual",
         });
       }
       fetchData();
     } catch (err) {
-      alert("Дія не вдалася");
+      alert("Action failed");
     }
   };
 
   const handleDeleteReq = async (reqId: string) => {
-    if (window.confirm("Видалити цю вимогу та всі її зв'язки?")) {
+    if (window.confirm("Delete this requirement and all its links?")) {
       try {
         await projectApi.deleteRequirement(id!, reqId);
         fetchData();
@@ -245,7 +245,7 @@ const ProjectDetails: React.FC = () => {
   const handleDeleteAllRequirements = async () => {
     if (
       window.confirm(
-        "Ви впевнені, що хочете видалити УСІ вимоги цього проєкту? Цю дію неможливо скасувати.",
+        "Are you sure you want to delete ALL requirements in this project? This action cannot be undone.",
       )
     ) {
       try {
@@ -258,7 +258,7 @@ const ProjectDetails: React.FC = () => {
   };
 
   const handleDeleteSelected = async () => {
-    if (window.confirm(`Видалити ${selectedReqs.size} обраних вимог?`)) {
+    if (window.confirm(`Delete ${selectedReqs.size} selected requirements?`)) {
       try {
         await projectApi.deleteRequirementsBatch(id!, Array.from(selectedReqs));
         fetchData();
@@ -279,7 +279,7 @@ const ProjectDetails: React.FC = () => {
   };
 
   const handleDeleteExperiment = async (expId: string) => {
-    if (window.confirm("Видалити цей експеримент та всі його результати?")) {
+    if (window.confirm("Delete this experiment and all its results?")) {
       try {
         await tracingApi.deleteExperiment(id!, expId);
         fetchData();
@@ -306,11 +306,11 @@ const ProjectDetails: React.FC = () => {
         source_id: params.source,
         target_id: params.target,
         similarity_score: 1.0,
-        method: "Ручний",
+        method: "Manual",
       });
       fetchData();
     } catch (err) {
-      alert("Не вдалося створити зв’язок");
+      alert("Failed to create link");
     }
   };
 
@@ -361,11 +361,11 @@ const ProjectDetails: React.FC = () => {
   const edges = useMemo(() => {
     return allLinks.map((l) => {
       const isPreview = previewLinks?.some((pl) => pl._id === l._id);
-      const isManual = l.is_manual || l.method === "Ручний";
+      const isManual = l.is_manual || l.method === "Manual" || l.method === "Ручний";
       const isApplied = l.is_applied;
 
       let label = l.similarity_score.toFixed(2);
-      if (isManual) label = "Ручний";
+      if (isManual) label = "Manual";
 
       let strokeColor = "#3b82f6";
       if (isPreview) strokeColor = "#fbbf24";
@@ -401,7 +401,7 @@ const ProjectDetails: React.FC = () => {
   if (!project)
     return (
       <div className="flex justify-center mt-20 italic text-blue-600">
-        Завантаження...
+        Loading...
       </div>
     );
 
@@ -411,7 +411,7 @@ const ProjectDetails: React.FC = () => {
         <div className="flex-1">
           <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
           <p className="text-gray-500 mt-1 max-w-2xl">
-            {project.description || "Без опису"}
+            {project.description || "No description"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -420,14 +420,14 @@ const ProjectDetails: React.FC = () => {
               onClick={() => setPreviewLinks(null)}
               className="mt-4 md:mt-0 flex items-center gap-2 bg-yellow-50 hover:bg-yellow-100 p-2 px-4 rounded transition font-bold text-yellow-700 border border-yellow-200"
             >
-              <X size={18} /> Прибрати попередній перегляд
+              <X size={18} /> Remove preview
             </button>
           )}
           <button
             onClick={handleExport}
             className="mt-4 md:mt-0 flex items-center gap-2 bg-gray-100 hover:bg-gray-200 p-2 px-4 rounded transition font-medium text-gray-700"
           >
-            <Download size={18} /> Експорт CSV
+            <Download size={18} /> Export CSV
           </button>
         </div>
       </div>
@@ -441,19 +441,19 @@ const ProjectDetails: React.FC = () => {
                   onClick={() => setView("graph")}
                   className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === "graph" ? "border-b-2 border-blue-600 text-blue-600 font-bold" : "text-gray-500 hover:text-gray-700"}`}
                 >
-                  <Share2 size={18} /> Граф
+                  <Share2 size={18} /> Graph
                 </button>
                 <button
                   onClick={() => setView("matrix")}
                   className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === "matrix" ? "border-b-2 border-blue-600 text-blue-600 font-bold" : "text-gray-500 hover:text-gray-700"}`}
                 >
-                  <TableIcon size={18} /> Матриця
+                  <TableIcon size={18} /> Matrix
                 </button>
                 <button
                   onClick={() => setView("stats")}
                   className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === "stats" ? "border-b-2 border-blue-600 text-blue-600 font-bold" : "text-gray-500 hover:text-gray-700"}`}
                 >
-                  <BarChart2 size={18} /> Статистика
+                  <BarChart2 size={18} /> Statistics
                 </button>
               </div>
 
@@ -462,9 +462,9 @@ const ProjectDetails: React.FC = () => {
                   <button
                     onClick={handleDeleteAllLinks}
                     className="flex items-center gap-1 text-xs bg-red-50 text-red-600 p-1.5 px-3 rounded-lg hover:bg-red-100 transition font-bold"
-                    title="Видалити всі зв’язки"
+                    title="Delete all links"
                   >
-                    <Trash2 size={14} /> Видалити всі зв’язки
+                    <Trash2 size={14} /> Delete all links
                   </button>
                 )}
                 {selectedExps.size > 0 && (
@@ -472,17 +472,16 @@ const ProjectDetails: React.FC = () => {
                     onClick={handleDeleteExpsBatch}
                     className="flex items-center gap-1 text-xs bg-red-600 text-white p-1.5 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm"
                   >
-                    <Trash2 size={14} /> Видалити обрані експерименти (
-                    {selectedExps.size})
+                    <Trash2 size={14} /> Delete selected experiments ({selectedExps.size})
                   </button>
                 )}
                 {experiments.length > 0 && (
                   <button
                     onClick={handleDeleteAllExperiments}
                     className="flex items-center gap-1 text-xs bg-red-50 text-red-600 p-1.5 px-3 rounded-lg hover:bg-red-100 transition font-bold"
-                    title="Видалити всю історію"
+                    title="Delete all history"
                   >
-                    <Trash2 size={14} /> Видалити всі експерименти
+                    <Trash2 size={14} /> Delete all experiments
                   </button>
                 )}
               </div>
@@ -515,19 +514,19 @@ const ProjectDetails: React.FC = () => {
                           <Check size={14} />
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Метод
+                          Method
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Поріг
+                          Threshold
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Час (с)
+                          Time (s)
                         </th>
                         <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Знайдено зв'язків
+                          Links found
                         </th>
                         <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Дії
+                          Actions
                         </th>
                       </tr>
                     </thead>
@@ -563,29 +562,26 @@ const ProjectDetails: React.FC = () => {
                             <div className="flex justify-end gap-2">
                               <button
                                 onClick={async () => {
-                                  const response = await tracingApi.getLinks(
-                                    id!,
-                                    e._id,
-                                  );
+                                  const response = await tracingApi.getLinks(id!, e._id);
                                   setPreviewLinks(response.data);
                                   setView("graph");
                                 }}
                                 className="flex items-center gap-1 text-xs bg-yellow-50 text-yellow-700 p-1.5 px-3 rounded-lg hover:bg-yellow-100 transition font-bold"
-                                title="Подивитися зв’язки на графі"
+                                title="View links on graph"
                               >
-                                <Share2 size={14} /> Перегляд
+                                <Share2 size={14} /> View
                               </button>
                               <button
                                 onClick={() => handleApplyExperiment(e._id)}
                                 className="flex items-center gap-1 text-xs bg-blue-50 text-blue-600 p-1.5 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
-                                title="Зробити ці зв’язки постійними"
+                                title="Make these links permanent"
                               >
-                                <Check size={14} /> Застосувати
+                                <Check size={14} /> Apply
                               </button>
                               <button
                                 onClick={() => handleDeleteExperiment(e._id)}
                                 className="text-gray-400 hover:text-red-600 transition-colors p-1.5"
-                                title="Видалити експеримент"
+                                title="Delete experiment"
                               >
                                 <Trash2 size={14} />
                               </button>
@@ -599,7 +595,7 @@ const ProjectDetails: React.FC = () => {
                             colSpan={6}
                             className="px-4 py-10 text-center text-gray-500 italic"
                           >
-                            Експериментів поки не проведено.
+                            No experiments conducted yet.
                           </td>
                         </tr>
                       )}
@@ -614,7 +610,7 @@ const ProjectDetails: React.FC = () => {
         <div className="space-y-6">
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-              <Upload size={20} /> Завантажити артефакти
+              <Upload size={20} /> Upload artifacts
             </h2>
             <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 text-center hover:border-blue-300 transition-colors cursor-pointer relative">
               <input
@@ -627,9 +623,7 @@ const ProjectDetails: React.FC = () => {
               <div className="flex flex-col items-center">
                 <Upload className="text-gray-400 mb-2" size={32} />
                 <p className="text-sm text-gray-500">
-                  {uploadFile
-                    ? uploadFile.name
-                    : "Натисніть або перетягніть файл (.txt)"}
+                  {uploadFile ? uploadFile.name : "Click or drag file (.txt)"}
                 </p>
               </div>
             </div>
@@ -638,33 +632,32 @@ const ProjectDetails: React.FC = () => {
               disabled={!uploadFile}
               className="mt-4 w-full bg-blue-600 text-white p-2 rounded font-bold disabled:bg-gray-300 hover:bg-blue-700 transition shadow-sm"
             >
-              Завантажити
+              Upload
             </button>
           </div>
 
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-              <Play size={20} /> Запустити трасування
+              <Play size={20} /> Run tracing
             </h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Метод
+                  Method
                 </label>
                 <select
                   value={selectedMethod}
                   onChange={(e) => setSelectedMethod(e.target.value)}
                   className="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none"
                 >
-                  {/* <option value="Lexical">Лексичний збіг</option> */}
-                  <option value="TF-IDF">TF-IDF аналіз</option>
-                  <option value="LSA">LSA (латентно-семантичний)</option>
-                  <option value="BERT">BERT (семантичний трансформер)</option>
+                  <option value="TF-IDF">TF-IDF analysis</option>
+                  <option value="LSA">LSA (latent semantic)</option>
+                  <option value="BERT">BERT (semantic transformer)</option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1 flex justify-between items-center">
-                  <span>Поріг подібності (0-1)</span>
+                  <span>Similarity threshold (0-1)</span>
                   <input
                     type="number"
                     step="0.01"
@@ -682,21 +675,13 @@ const ProjectDetails: React.FC = () => {
                   step="0.001"
                   min="0"
                   max="1"
-                  value={
-                    isNaN(threshold)
-                      ? 0
-                      : threshold > 1
-                        ? 1
-                        : threshold < 0
-                          ? 0
-                          : threshold
-                  }
+                  value={isNaN(threshold) ? 0 : threshold > 1 ? 1 : threshold < 0 ? 0 : threshold}
                   onChange={(e) => setThreshold(parseFloat(e.target.value))}
                   className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                 />
                 {(threshold < 0 || threshold > 1) && (
                   <p className="text-red-500 text-[10px] mt-1 font-bold">
-                    Значення має бути від 0 до 1
+                    Value must be between 0 and 1
                   </p>
                 )}
               </div>
@@ -705,7 +690,7 @@ const ProjectDetails: React.FC = () => {
                 disabled={threshold < 0 || threshold > 1 || isNaN(threshold)}
                 className="w-full bg-green-600 text-white p-2 rounded font-bold hover:bg-green-700 transition shadow-sm disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
               >
-                Виконати алгоритм
+                Run algorithm
               </button>
             </div>
           </div>
@@ -715,7 +700,7 @@ const ProjectDetails: React.FC = () => {
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-            <span>Деталі вимог</span>
+            <span>Requirement details</span>
             <span className="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
               {requirements.length}
             </span>
@@ -726,7 +711,7 @@ const ProjectDetails: React.FC = () => {
                 onClick={handleDeleteSelected}
                 className="flex items-center gap-1 text-sm bg-red-600 text-white p-2 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm animate-in fade-in zoom-in duration-200"
               >
-                <Trash2 size={16} /> Видалити обрані ({selectedReqs.size})
+                <Trash2 size={16} /> Delete selected ({selectedReqs.size})
               </button>
             )}
             {requirements.length > 0 && (
@@ -734,14 +719,14 @@ const ProjectDetails: React.FC = () => {
                 onClick={handleDeleteAllRequirements}
                 className="flex items-center gap-1 text-sm bg-red-50 text-red-600 p-2 px-3 rounded-lg hover:bg-red-100 transition font-bold"
               >
-                <Trash2 size={16} /> Видалити всі
+                <Trash2 size={16} /> Delete all
               </button>
             )}
             <button
               onClick={() => setShowAddForm(!showAddForm)}
               className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
             >
-              <Plus size={16} /> Додати вимогу
+              <Plus size={16} /> Add requirement
             </button>
           </div>
         </div>
@@ -754,22 +739,22 @@ const ProjectDetails: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="md:col-span-1">
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
-                  ID (опційно)
+                  ID (optional)
                 </label>
                 <input
                   className="w-full border p-2 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="напр. REQ-001"
+                  placeholder="e.g. REQ-001"
                   value={newReqCustomId}
                   onChange={(e) => setNewReqCustomId(e.target.value)}
                 />
               </div>
               <div className="md:col-span-3">
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
-                  Текст вимоги
+                  Requirement text
                 </label>
                 <input
                   className="w-full border p-2 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Введіть зміст вимоги..."
+                  placeholder="Enter requirement content..."
                   value={newReqText}
                   onChange={(e) => setNewReqText(e.target.value)}
                   required
@@ -782,13 +767,13 @@ const ProjectDetails: React.FC = () => {
                 onClick={() => setShowAddForm(false)}
                 className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-medium"
               >
-                Скасувати
+                Cancel
               </button>
               <button
                 type="submit"
                 className="px-6 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-sm transition"
               >
-                Зберегти вимогу
+                Save requirement
               </button>
             </div>
           </form>
@@ -817,13 +802,13 @@ const ProjectDetails: React.FC = () => {
                       onClick={handleUpdateReq}
                       className="flex items-center gap-1 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold"
                     >
-                      <Check size={14} /> Зберегти
+                      <Check size={14} /> Save
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
                       className="flex items-center gap-1 bg-gray-200 text-gray-700 px-3 py-1 rounded text-xs font-bold"
                     >
-                      <X size={14} /> Скасувати
+                      <X size={14} /> Cancel
                     </button>
                   </div>
                 </div>
@@ -841,14 +826,14 @@ const ProjectDetails: React.FC = () => {
                     <button
                       onClick={() => startEditReq(r)}
                       className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-white rounded shadow-sm border border-transparent hover:border-blue-100 transition"
-                      title="Редагувати"
+                      title="Edit"
                     >
                       <Edit2 size={14} />
                     </button>
                     <button
                       onClick={() => handleDeleteReq(r._id)}
                       className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-white rounded shadow-sm border border-transparent hover:border-red-100 transition"
-                      title="Видалити"
+                      title="Delete"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -867,7 +852,7 @@ const ProjectDetails: React.FC = () => {
           ))}
           {requirements.length === 0 && (
             <p className="text-gray-500 italic col-span-full py-10 text-center bg-gray-50 rounded-xl border border-dashed border-gray-200">
-              Вимог поки не завантажено.
+              No requirements loaded yet.
             </p>
           )}
         </div>

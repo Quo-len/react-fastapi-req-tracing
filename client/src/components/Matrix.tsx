@@ -31,7 +31,7 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({
         <thead className="sticky top-0 z-20">
           <tr>
             <th className="sticky left-0 top-0 z-30 border border-gray-200 p-4 bg-gray-100 text-xs font-black text-blue-800 uppercase tracking-widest text-center min-w-[120px] shadow-[2px_2px_5px_rgba(0,0,0,0.05)]">
-              Вимога <br /> ↓ Джерело \ Ціль →
+              Requirement <br /> ↓ Source \ Target →
             </th>
             {requirements.map((r) => (
               <th
@@ -106,7 +106,7 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({
                     `}
                     title={
                       !isSame
-                        ? `ДЖЕРЕЛО: ${r1.custom_id}\n${r1.text}\n\nЦІЛЬ: ${r2.custom_id}\n${r2.text}${isPreview ? "\n\n(ПОПЕРЕДНІЙ ПЕРЕГЛЯД - НАТИСНІТЬ ЩОБ ПРИЙНЯТИ)" : ""}`
+                        ? `SOURCE: ${r1.custom_id}\n${r1.text}\n\nTARGET: ${r2.custom_id}\n${r2.text}${isPreview ? "\n\n(PREVIEW - CLICK TO ACCEPT)" : ""}`
                         : ""
                     }
                   >
@@ -122,7 +122,7 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({
                 colSpan={requirements.length + 1}
                 className="p-12 text-center text-gray-400 italic bg-gray-50"
               >
-                Завантажте вимоги, щоб побачити матрицю
+                Upload requirements to see the matrix
               </td>
             </tr>
           )}

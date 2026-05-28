@@ -555,23 +555,37 @@ const ProjectDetails: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1 flex justify-between">
-                  <span>Поріг подібності</span>
-                  <span className="font-bold text-blue-600">{threshold.toFixed(3)}</span>
+                <label className="block text-sm font-medium text-gray-700 mb-1 flex justify-between items-center">
+                  <span>Поріг подібності (0-1)</span>
+                  <input 
+                    type="number"
+                    step="0.01"
+                    value={threshold}
+                    onChange={(e) => setThreshold(parseFloat(e.target.value))}
+                    className={`w-24 border rounded p-1 text-center font-bold outline-none transition-all ${
+                      (threshold < 0 || threshold > 1 || isNaN(threshold)) 
+                        ? 'border-red-500 text-red-600 focus:ring-red-500 bg-red-50' 
+                        : 'border-gray-200 text-blue-600 focus:ring-blue-500'
+                    }`}
+                  />
                 </label>
                 <input 
                   type="range" 
                   step="0.001" 
                   min="0" 
                   max="1" 
-                  value={threshold} 
+                  value={isNaN(threshold) ? 0 : (threshold > 1 ? 1 : (threshold < 0 ? 0 : threshold))} 
                   onChange={(e) => setThreshold(parseFloat(e.target.value))}
                   className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                 />
+                {(threshold < 0 || threshold > 1) && (
+                  <p className="text-red-500 text-[10px] mt-1 font-bold">Значення має бути від 0 до 1</p>
+                )}
               </div>
               <button 
                 onClick={handleRunTracing} 
-                className="w-full bg-green-600 text-white p-2 rounded font-bold hover:bg-green-700 transition shadow-sm"
+                disabled={threshold < 0 || threshold > 1 || isNaN(threshold)}
+                className="w-full bg-green-600 text-white p-2 rounded font-bold hover:bg-green-700 transition shadow-sm disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
               >
                 Виконати алгоритм
               </button>

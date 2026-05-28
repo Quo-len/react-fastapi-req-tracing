@@ -1,0 +1,15 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from sqlalchemy import and_
+from models.models import Link
+from typing import List, Optional
+
+async def get_links(db: AsyncSession, project_id: str, experiment_id: Optional[str] = None) -> List[Link]:
+    conditions = [Link.project_id == project_id]
+    if experiment_id:
+        conditions.append(Link.experiment_id == experiment_id)
+    else:
+        conditions.append(Link.experiment_id == None)
+        
+    result = await db.execute(select(Link).where(and_(*conditions)))
+    return list(result.scalars().all())

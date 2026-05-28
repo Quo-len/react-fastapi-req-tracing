@@ -14,10 +14,13 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 async def register(user: schemas.UserCreate, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.username == user.username))
     if result.scalars().first():
-        raise HTTPException(status_code=400, detail="Username already registered")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already registered")
     
-    hashed_password = get_password_hash(user.password)
-    new_user = User(username=user.username, hashed_password=hashed_password, is_active=True)
+    new_user = User(
+        username=user.username, 
+        hashed_password=get_password_hash(user.password), 
+        is_active=True
+    )
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)

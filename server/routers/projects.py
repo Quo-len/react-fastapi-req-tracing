@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import or_, and_, delete
 from auth import get_current_user
+from crud import projects as projects_crud
+from crud import requirements as requirements_crud
 from datetime import datetime
 import re
 
@@ -14,34 +16,22 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 
 @router.post("/", response_model=schemas.ProjectOut)
 async def create_project(project: schemas.ProjectCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    new_project = Project(
-        name=project.name,
-        description=project.description,
-        owner_id=current_user.id,
-        created_at=datetime.utcnow()
-    )
-    db.add(new_project)
-    await db.commit()
-    await db.refresh(new_project)
-    return new_project
+    return await projects_crud.create_project(db, project.name, project.description, current_user.id)
 
 @router.get("/", response_model=List[schemas.ProjectOut])
 async def get_projects(db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(Project.owner_id == current_user.id))
-    return result.scalars().all()
+    return await projects_crud.get_projects(db, current_user.id)
 
 @router.get("/{project_id}", response_model=schemas.ProjectOut)
 async def get_project(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
 
 @router.put("/{project_id}", response_model=schemas.ProjectOut)
 async def update_project(project_id: str, project_update: schemas.ProjectCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
@@ -53,40 +43,24 @@ async def update_project(project_id: str, project_update: schemas.ProjectCreate,
 
 @router.delete("/{project_id}")
 async def delete_project(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    await db.execute(delete(Project).where(Project.id == project_id))
-    await db.execute(delete(Requirement).where(Requirement.project_id == project_id))
-    await db.execute(delete(Experiment).where(Experiment.project_id == project_id))
-    await db.execute(delete(Link).where(Link.project_id == project_id))
-    await db.commit()
+    await projects_crud.delete_project(db, project_id)
     return {"message": "Project and all associated data deleted"}
 
 @router.post("/{project_id}/requirements", response_model=schemas.RequirementOut)
 async def add_requirement_manual(project_id: str, requirement: schemas.RequirementBase, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    new_req = Requirement(
-        custom_id=requirement.custom_id,
-        text=requirement.text,
-        file_name=requirement.file_name,
-        project_id=project_id
-    )
-    db.add(new_req)
-    await db.commit()
-    await db.refresh(new_req)
-    return new_req
+    return await requirements_crud.create_requirement(db, project_id, requirement.custom_id, requirement.text, requirement.file_name)
 
 @router.post("/{project_id}/upload")
 async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
@@ -102,8 +76,8 @@ async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: As
     lines = text.split("\n")
     reqs = []
     
-    count_res = await db.execute(select(Requirement).where(Requirement.project_id == project_id))
-    req_count = len(count_res.scalars().all())
+    all_reqs = await requirements_crud.get_requirements(db, project_id)
+    req_count = len(all_reqs)
     
     id_pattern = re.compile(r'^([A-Z\u0400-\u04FF]+-\d+|\d+)\s*[:.]?\s*(.*)$', re.IGNORECASE)
     
@@ -154,13 +128,11 @@ async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: As
 
 @router.get("/{project_id}/requirements", response_model=List[schemas.RequirementOut])
 async def get_requirements(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Requirement).where(Requirement.project_id == project_id))
-    return result.scalars().all()
+    return await requirements_crud.get_requirements(db, project_id)
 
 @router.put("/{project_id}/requirements/{req_id}", response_model=schemas.RequirementOut)
 async def update_requirement(project_id: str, req_id: str, req_update: schemas.RequirementBase, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
@@ -177,24 +149,16 @@ async def update_requirement(project_id: str, req_id: str, req_update: schemas.R
 
 @router.delete("/{project_id}/requirements")
 async def delete_all_requirements(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
-    reqs_res = await db.execute(select(Requirement).where(Requirement.project_id == project_id))
-    req_ids = [r.id for r in reqs_res.scalars().all()]
-    
-    await db.execute(delete(Requirement).where(Requirement.project_id == project_id))
-    if req_ids:
-        await db.execute(delete(Link).where(or_(Link.source_id.in_(req_ids), Link.target_id.in_(req_ids))))
-    await db.commit()
+    await requirements_crud.delete_all_requirements(db, project_id)
     return {"message": "All requirements and their links deleted"}
 
 @router.delete("/{project_id}/requirements/batch")
 async def delete_requirements_batch(project_id: str, req_ids: List[str], db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
@@ -205,8 +169,7 @@ async def delete_requirements_batch(project_id: str, req_ids: List[str], db: Asy
 
 @router.delete("/{project_id}/requirements/{req_id}")
 async def delete_requirement(project_id: str, req_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         

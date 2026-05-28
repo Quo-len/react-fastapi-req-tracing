@@ -288,7 +288,7 @@ def bert_trace(reqs, threshold=0.3):
                     "similarity_score": score,
                     "method": "BERT"
                 })
-            elif score > 0.1: # Log even weak semantic links for "really detailed" request
+            elif score > 0.1: 
                 print(f"  [BERT] Weak semantic link: Req[{i}] <-> Req[{j}] | Score: {score:.4f} (Threshold={threshold})")
                 
     execution_time = time.time() - start_time

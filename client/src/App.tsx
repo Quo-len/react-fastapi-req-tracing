@@ -1,18 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Projects from "./pages/Projects";
 import ProjectDetails from "./pages/ProjectDetails";
 import "./App.css";
-import {
-  LayoutDashboard,
-  LogOut,
-  Folders,
-  Zap,
-  GitPullRequest,
-  GitPullRequestIcon,
-} from "lucide-react";
+import { LogOut, Folders, GitPullRequestIcon } from "lucide-react";
 
 const PrivateRoute = ({
   children,

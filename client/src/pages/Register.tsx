@@ -21,9 +21,7 @@ const Register: React.FC = () => {
       if (err.response?.status === 422) {
         setError("Invalid data. Check password length (min. 8 characters)");
       } else {
-        setError(
-          "Registration error. Maybe this username is already taken.",
-        );
+        setError("Registration error. Maybe this username is already taken.");
       }
     }
   };

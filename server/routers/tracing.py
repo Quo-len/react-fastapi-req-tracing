@@ -8,26 +8,24 @@ from sqlalchemy.future import select
 from sqlalchemy import or_, and_, delete
 from auth import get_current_user
 from logic import tracing
+from crud import projects as projects_crud
+from crud import requirements as requirements_crud
+from crud import experiments as experiments_crud
+from crud import links as links_crud
 from datetime import datetime
 
 router = APIRouter(prefix="/tracing", tags=["tracing"])
 
 @router.post("/{project_id}/run", response_model=schemas.ExperimentOut)
 async def run_tracing(project_id: str, method: str, threshold: float, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    project = result.scalars().first()
+    project = await projects_crud.get_project(db, project_id, current_user.id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    req_res = await db.execute(select(Requirement).where(Requirement.project_id == project_id))
-    reqs = req_res.scalars().all()
-    
+    reqs = await requirements_crud.get_requirements(db, project_id)
     if len(reqs) < 2:
         raise HTTPException(status_code=400, detail="Not enough requirements to trace")
         
-    links_data = []
-    execution_time = 0
-    
     if method == "Lexical":
         links_data, execution_time = tracing.lexical_trace(reqs, threshold)
     elif method == "TF-IDF":
@@ -39,16 +37,7 @@ async def run_tracing(project_id: str, method: str, threshold: float, db: AsyncS
     else:
         raise HTTPException(status_code=400, detail="Invalid tracing method")
         
-    experiment = Experiment(
-        project_id=project_id,
-        method=method,
-        threshold=threshold,
-        execution_time=execution_time,
-        created_at=datetime.utcnow()
-    )
-    db.add(experiment)
-    await db.commit()
-    await db.refresh(experiment)
+    experiment = await experiments_crud.create_experiment(db, project_id, method, threshold, execution_time)
     
     db_links = []
     for link in links_data:
@@ -72,23 +61,16 @@ async def run_tracing(project_id: str, method: str, threshold: float, db: AsyncS
 
 @router.get("/{project_id}/links", response_model=List[schemas.LinkOut])
 async def get_links(project_id: str, experiment_id: str = None, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    conditions = [Link.project_id == project_id]
-    if experiment_id:
-        conditions.append(Link.experiment_id == experiment_id)
-    else:
-        conditions.append(Link.experiment_id == None)
-    
-    links_res = await db.execute(select(Link).where(and_(*conditions)))
-    return links_res.scalars().all()
+    return await links_crud.get_links(db, project_id, experiment_id)
 
 @router.post("/{project_id}/links/manual", response_model=schemas.LinkOut)
 async def add_manual_link(project_id: str, link: schemas.LinkCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     s_res = await db.execute(select(Requirement).where(and_(Requirement.id == link.source_id, Requirement.project_id == project_id)))
@@ -113,8 +95,8 @@ async def add_manual_link(project_id: str, link: schemas.LinkCreate, db: AsyncSe
 
 @router.delete("/{project_id}/links/all")
 async def delete_all_links(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     await db.execute(delete(Link).where(and_(Link.project_id == project_id, Link.experiment_id == None)))
@@ -123,8 +105,8 @@ async def delete_all_links(project_id: str, db: AsyncSession = Depends(get_db), 
 
 @router.delete("/{project_id}/links/between")
 async def delete_links_between(project_id: str, source_id: str, target_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     condition = or_(
@@ -138,8 +120,8 @@ async def delete_links_between(project_id: str, source_id: str, target_id: str, 
 
 @router.delete("/{project_id}/links/{link_id}")
 async def delete_link(project_id: str, link_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     res = await db.execute(delete(Link).where(and_(Link.id == link_id, Link.project_id == project_id, Link.experiment_id == None)))
@@ -155,8 +137,8 @@ async def delete_link(project_id: str, link_id: str, db: AsyncSession = Depends(
 
 @router.post("/{project_id}/links/{link_id}/accept", response_model=schemas.LinkOut)
 async def accept_link(project_id: str, link_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     source_link_res = await db.execute(select(Link).where(and_(Link.id == link_id, Link.project_id == project_id)))
@@ -193,8 +175,8 @@ async def accept_link(project_id: str, link_id: str, db: AsyncSession = Depends(
 
 @router.post("/{project_id}/experiments/{experiment_id}/apply")
 async def apply_experiment(project_id: str, experiment_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     await db.execute(delete(Link).where(and_(
@@ -238,8 +220,8 @@ async def apply_experiment(project_id: str, experiment_id: str, db: AsyncSession
 
 @router.delete("/{project_id}/experiments/all")
 async def delete_all_experiments(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     await db.execute(delete(Experiment).where(Experiment.project_id == project_id))
@@ -249,8 +231,8 @@ async def delete_all_experiments(project_id: str, db: AsyncSession = Depends(get
 
 @router.delete("/{project_id}/experiments/batch")
 async def delete_experiments_batch(project_id: str, experiment_ids: List[str], db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     await db.execute(delete(Experiment).where(and_(Experiment.id.in_(experiment_ids), Experiment.project_id == project_id)))
@@ -261,12 +243,11 @@ async def delete_experiments_batch(project_id: str, experiment_ids: List[str], d
 
 @router.get("/{project_id}/experiments", response_model=List[schemas.ExperimentOut])
 async def get_experiments(project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    exps_res = await db.execute(select(Experiment).where(Experiment.project_id == project_id))
-    exps = exps_res.scalars().all()
+    exps = await experiments_crud.get_experiments(db, project_id)
     
     for exp in exps:
         count_res = await db.execute(select(Link).where(Link.experiment_id == exp.id))
@@ -276,8 +257,8 @@ async def get_experiments(project_id: str, db: AsyncSession = Depends(get_db), c
 
 @router.delete("/{project_id}/experiments/{experiment_id}")
 async def delete_experiment(project_id: str, experiment_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
-    result = await db.execute(select(Project).where(and_(Project.id == project_id, Project.owner_id == current_user.id)))
-    if not result.scalars().first():
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project:
         raise HTTPException(status_code=404, detail="Project not found")
         
     res = await db.execute(delete(Experiment).where(and_(Experiment.id == experiment_id, Experiment.project_id == project_id)))

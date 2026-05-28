@@ -157,9 +157,12 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({
                 <div className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">
                   Similarity
                 </div>
-                <div className={`text-sm font-black ${tooltipData.link ? "text-green-400" : "text-gray-500"}`}>
+                <div
+                  className={`text-sm font-black ${tooltipData.link ? "text-green-400" : "text-gray-500"}`}
+                >
                   {tooltipData.link
-                    ? tooltipData.link.method === "Manual" || tooltipData.link.method === "Ручний"
+                    ? tooltipData.link.method === "Manual" ||
+                      tooltipData.link.method === "Ручний"
                       ? "MANUAL"
                       : tooltipData.link.similarity_score.toFixed(4)
                     : "NO LINK"}
@@ -171,26 +174,31 @@ const TraceabilityMatrix: React.FC<MatrixProps> = ({
               <div className="text-blue-400 font-bold mb-1 flex items-center gap-1">
                 <Info size={12} /> {tooltipData.r1.custom_id} content:
               </div>
-              <p className="text-gray-300 line-clamp-3 italic">"{tooltipData.r1.text}"</p>
+              <p className="text-gray-300 line-clamp-3 italic">
+                "{tooltipData.r1.text}"
+              </p>
             </div>
 
             <div>
               <div className="text-blue-400 font-bold mb-1 flex items-center gap-1">
                 <Info size={12} /> {tooltipData.r2.custom_id} content:
               </div>
-              <p className="text-gray-300 line-clamp-3 italic">"{tooltipData.r2.text}"</p>
+              <p className="text-gray-300 line-clamp-3 italic">
+                "{tooltipData.r2.text}"
+              </p>
             </div>
-            
+
             {!tooltipData.link && (
               <div className="pt-1 text-[10px] text-gray-500 italic">
                 Click to create a manual link
               </div>
             )}
-            {tooltipData.link?.is_applied === false && tooltipData.link?.experiment_id && (
-              <div className="pt-1 text-[10px] text-amber-400 font-bold animate-pulse">
-                Click to accept this suggested link
-              </div>
-            )}
+            {tooltipData.link?.is_applied === false &&
+              tooltipData.link?.experiment_id && (
+                <div className="pt-1 text-[10px] text-amber-400 font-bold animate-pulse">
+                  Click to accept this suggested link
+                </div>
+              )}
           </div>
         </div>
       )}

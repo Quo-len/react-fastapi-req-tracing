@@ -73,9 +73,7 @@ const ProjectDetails: React.FC = () => {
       setPreviewLinks(response.data.links || []);
       const e = await tracingApi.getExperiments(id!);
       setExperiments(e.data);
-      alert(
-        "Tracing completed! Results are shown in preview mode (yellow).",
-      );
+      alert("Tracing completed! Results are shown in preview mode (yellow).");
     } catch (err) {
       alert("Tracing execution error");
     }
@@ -108,9 +106,7 @@ const ProjectDetails: React.FC = () => {
   };
 
   const handleDeleteExpsBatch = async () => {
-    if (
-      window.confirm(`Delete ${selectedExps.size} selected experiments?`)
-    ) {
+    if (window.confirm(`Delete ${selectedExps.size} selected experiments?`)) {
       try {
         await tracingApi.deleteExperimentsBatch(id!, Array.from(selectedExps));
         fetchData();
@@ -361,7 +357,8 @@ const ProjectDetails: React.FC = () => {
   const edges = useMemo(() => {
     return allLinks.map((l) => {
       const isPreview = previewLinks?.some((pl) => pl._id === l._id);
-      const isManual = l.is_manual || l.method === "Manual" || l.method === "Ручний";
+      const isManual =
+        l.is_manual || l.method === "Manual" || l.method === "Ручний";
       const isApplied = l.is_applied;
 
       let label = l.similarity_score.toFixed(2);
@@ -472,7 +469,8 @@ const ProjectDetails: React.FC = () => {
                     onClick={handleDeleteExpsBatch}
                     className="flex items-center gap-1 text-xs bg-red-600 text-white p-1.5 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm"
                   >
-                    <Trash2 size={14} /> Delete selected experiments ({selectedExps.size})
+                    <Trash2 size={14} /> Delete selected experiments (
+                    {selectedExps.size})
                   </button>
                 )}
                 {experiments.length > 0 && (
@@ -562,7 +560,10 @@ const ProjectDetails: React.FC = () => {
                             <div className="flex justify-end gap-2">
                               <button
                                 onClick={async () => {
-                                  const response = await tracingApi.getLinks(id!, e._id);
+                                  const response = await tracingApi.getLinks(
+                                    id!,
+                                    e._id,
+                                  );
                                   setPreviewLinks(response.data);
                                   setView("graph");
                                 }}
@@ -675,7 +676,15 @@ const ProjectDetails: React.FC = () => {
                   step="0.001"
                   min="0"
                   max="1"
-                  value={isNaN(threshold) ? 0 : threshold > 1 ? 1 : threshold < 0 ? 0 : threshold}
+                  value={
+                    isNaN(threshold)
+                      ? 0
+                      : threshold > 1
+                        ? 1
+                        : threshold < 0
+                          ? 0
+                          : threshold
+                  }
                   onChange={(e) => setThreshold(parseFloat(e.target.value))}
                   className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                 />

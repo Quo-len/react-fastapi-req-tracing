@@ -32,6 +32,11 @@ class RequirementBase(BaseModel):
     custom_id: str
     text: str
     file_name: str
+    category: Optional[str] = "Functional"
+    priority: Optional[str] = "Medium"
+    structured_data: Optional[str] = None
+    parent_id: Optional[str] = None
+    version: Optional[str] = "1.0.0"
 
 class RequirementCreate(RequirementBase):
     project_id: str
@@ -39,9 +44,8 @@ class RequirementCreate(RequirementBase):
 class RequirementOut(RequirementBase):
     id: str = Field(alias="_id")
     project_id: str
-    custom_id: str
-    text: str
-    file_name: str
+    created_at: datetime
+    updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 

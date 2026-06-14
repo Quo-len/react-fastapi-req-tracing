@@ -56,7 +56,15 @@ async def add_requirement_manual(project_id: str, requirement: schemas.Requireme
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    return await requirements_crud.create_requirement(db, project_id, requirement.custom_id, requirement.text, requirement.file_name)
+    return await requirements_crud.create_requirement(
+        db, 
+        project_id, 
+        requirement.custom_id, 
+        requirement.text, 
+        requirement.file_name,
+        category=requirement.category,
+        priority=requirement.priority
+    )
 
 @router.post("/{project_id}/upload")
 async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -89,11 +97,16 @@ async def upload_artifacts(project_id: str, file: UploadFile = File(...), db: As
         if current_text.strip():
             req_count += 1
             cid = current_id if current_id else f"REQ-{req_count:03d}"
+            from logic.structuring import structure_requirement
+            structured = structure_requirement(current_text.strip())
             return Requirement(
                 custom_id=cid,
                 text=current_text.strip(),
                 project_id=project_id,
-                file_name=file.filename
+                file_name=file.filename,
+                structured_data=structured,
+                category="Functional",
+                priority="Medium"
             )
         return None
 

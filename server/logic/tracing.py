@@ -5,9 +5,11 @@ from sklearn.metrics.pairwise import cosine_similarity
 from sentence_transformers import SentenceTransformer
 import re
 import os
+import json
 from huggingface_hub import login
 
 from sklearn.decomposition import TruncatedSVD
+from logic.structuring import calculate_structural_similarity, structure_requirement
 
 _bert_model = None
 
@@ -54,7 +56,7 @@ def preprocess_text(text, verbose=False):
         if len(w) <= 5:
             stemmed.append(w)
         else:
-            w_stemmed = re.sub(r'(ий|ий|а|я|е|о|и|і|у|ю|ів|ов|ам|ами|ах|ого|ому|им|ими|ій)$', '', w)
+            w_stemmed = re.sub(r'(ий|ий|а|я|е|о|и|і|у|ю|ів|ов|ам|ами|ах|ого|ому|им|ними|ій)$', '', w)
             stemmed.append(w_stemmed[:6])
     
     if verbose: print(f"  [Preprocess] Final Encoded Stems: {stemmed}")
@@ -297,4 +299,26 @@ def bert_trace(reqs, threshold=0.3):
     print(f"  - Neural Inference Time: {enc_time:.4f}s")
     print(f"  - Total Pipeline Time: {execution_time:.4f}s")
     print(f"{'#'*30}\n")
+    return links, execution_time
+
+def structural_trace(reqs, threshold=0.3):
+    print(f"\n{'#'*30}\n### STRUCTURAL AOC TRACE START\n{'#'*30}")
+    start_time = time.time()
+    links = []
+    
+    match_count = 0
+    for i in range(len(reqs)):
+        for j in range(i + 1, len(reqs)):
+            score = calculate_structural_similarity(reqs[i].structured_data, reqs[j].structured_data)
+            if score >= threshold:
+                match_count += 1
+                links.append({
+                    "source_id": str(reqs[i].id),
+                    "target_id": str(reqs[j].id),
+                    "similarity_score": float(score),
+                    "method": "Structural (AOC)"
+                })
+                
+    execution_time = time.time() - start_time
+    print(f"[Structural] Matches found: {match_count}")
     return links, execution_time

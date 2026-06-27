@@ -322,3 +322,41 @@ def structural_trace(reqs, threshold=0.3):
     execution_time = time.time() - start_time
     print(f"[Structural] Matches found: {match_count}")
     return links, execution_time
+
+def hybrid_trace(reqs, threshold=0.4, alpha=0.6):
+    """
+    Hybrid method: alpha * BERT + (1-alpha) * Structural
+    """
+    print(f"\n{'#'*30}\n### HYBRID (SEMANTIC+STRUCTURAL) TRACE START\n{'#'*30}")
+    start_time = time.time()
+    
+    # Get BERT scores first
+    model = get_bert_model()
+    texts = [r.text for r in reqs]
+    embeddings = model.encode(texts)
+    bert_sim = cosine_similarity(embeddings, embeddings)
+    
+    links = []
+    match_count = 0
+    
+    for i in range(len(reqs)):
+        for j in range(i + 1, len(reqs)):
+            b_score = float(bert_sim[i][j])
+            s_score = calculate_structural_similarity(reqs[i].structured_data, reqs[j].structured_data)
+            
+            # Weighted average
+            final_score = (alpha * b_score) + ((1 - alpha) * s_score)
+            
+            if final_score >= threshold:
+                match_count += 1
+                links.append({
+                    "source_id": str(reqs[i].id),
+                    "target_id": str(reqs[j].id),
+                    "similarity_score": float(final_score),
+                    "method": "Hybrid (BERT+AOC)"
+                })
+                
+    execution_time = time.time() - start_time
+    print(f"[Hybrid] Matches found: {match_count}")
+    return links, execution_time
+

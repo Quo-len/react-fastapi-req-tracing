@@ -34,6 +34,10 @@ async def run_tracing(project_id: str, method: str, threshold: float, db: AsyncS
         links_data, execution_time = tracing.lsa_trace(reqs, threshold)
     elif method == "BERT":
         links_data, execution_time = tracing.bert_trace(reqs, threshold)
+    elif method == "Structural (AOC)":
+        links_data, execution_time = tracing.structural_trace(reqs, threshold)
+    elif method == "Hybrid (BERT+AOC)":
+        links_data, execution_time = tracing.hybrid_trace(reqs, threshold)
     else:
         raise HTTPException(status_code=400, detail="Invalid tracing method")
         
@@ -265,7 +269,35 @@ async def delete_experiment(project_id: str, experiment_id: str, db: AsyncSessio
     if res.rowcount == 0:
         raise HTTPException(status_code=404, detail="Experiment not found")
         
-    await db.execute(delete(Link).where(Link.experiment_id == experiment_id))
-    await db.commit()
+@router.post("/{project_id}/batch-run")
+async def batch_run_tracing(project_id: str, threshold: float, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Runs all available methods for comparison"""
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project: raise HTTPException(status_code=404, detail="Project not found")
     
-    return {"message": "Experiment and associated links deleted"}
+    reqs = await requirements_crud.get_requirements(db, project_id)
+    methods = ["TF-IDF", "BERT", "Structural (AOC)", "Hybrid (BERT+AOC)"]
+    summary = []
+    
+    for m in methods:
+        if m == "TF-IDF": links_data, t = tracing.tfidf_trace(reqs, threshold)
+        elif m == "BERT": links_data, t = tracing.bert_trace(reqs, threshold)
+        elif m == "Structural (AOC)": links_data, t = tracing.structural_trace(reqs, threshold)
+        elif m == "Hybrid (BERT+AOC)": links_data, t = tracing.hybrid_trace(reqs, threshold)
+        else: continue
+        
+        experiment = await experiments_crud.create_experiment(db, project_id, m, threshold, t)
+        db_links = [Link(
+            source_id=str(l["source_id"]), target_id=str(l["target_id"]),
+            similarity_score=float(l["similarity_score"]), method=str(l["method"]),
+            experiment_id=experiment.id, project_id=project_id
+        ) for l in links_data]
+        
+        if db_links:
+            db.add_all(db_links)
+            await db.commit()
+        
+        summary.append({"method": m, "links_found": len(db_links), "time": t, "experiment_id": experiment.id})
+        
+    return {"message": "Batch run completed", "summary": summary}
+

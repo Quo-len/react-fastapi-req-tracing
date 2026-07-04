@@ -301,3 +301,23 @@ async def batch_run_tracing(project_id: str, threshold: float, db: AsyncSession 
         
     return {"message": "Batch run completed", "summary": summary}
 
+@router.get("/{project_id}/impact/{requirement_id}")
+async def get_impact_analysis(project_id: str, requirement_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    project = await projects_crud.get_project(db, project_id, current_user.id)
+    if not project: raise HTTPException(status_code=404, detail="Project not found")
+        
+    links_res = await db.execute(select(Link).where(and_(
+        Link.project_id == project_id,
+        or_(Link.source_id == requirement_id, Link.target_id == requirement_id)
+    )))
+    links = links_res.scalars().all()
+    
+    affected_ids = set()
+    for l in links:
+        affected_ids.add(l.source_id)
+        affected_ids.add(l.target_id)
+    
+    if requirement_id in affected_ids: affected_ids.remove(requirement_id)
+    return {"requirement_id": requirement_id, "affected_requirements": list(affected_ids), "links_count": len(links)}
+
+

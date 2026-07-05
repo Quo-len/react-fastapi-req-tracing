@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:8000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 const api = axios.create({
   baseURL: API_URL,
@@ -73,6 +73,12 @@ export const tracingApi = {
     }),
   deleteAllLinks: (projectId: string) =>
     api.delete(`/tracing/${projectId}/links/all`),
+  getImpact: (projectId: string, requirementId: string) =>
+    api.get(`/tracing/${projectId}/impact/${requirementId}`),
+  runBatchTracing: (projectId: string, threshold: number) =>
+    api.post(`/tracing/${projectId}/batch-run`, null, {
+      params: { threshold },
+    }),
   exportCsv: (projectId: string) =>
     api.get(`/export/${projectId}/csv`, { responseType: "blob" }),
 };

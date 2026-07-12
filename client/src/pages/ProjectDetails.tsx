@@ -3,10 +3,11 @@ import { useParams } from "react-router-dom";
 import { projectApi, tracingApi } from "../api/api";
 import Graph from "../components/Graph";
 import TraceabilityMatrix from "../components/Matrix";
+import ResearchDashboard from "../components/ResearchDashboard";
+import { usePageMetadata } from "../hooks/usePageMetadata";
 import { MarkerType } from "reactflow";
 import {
   Upload,
-  Play,
   Download,
   BarChart2,
   Table as TableIcon,
@@ -16,6 +17,7 @@ import {
   Check,
   X,
   Plus,
+  Zap,
 } from "lucide-react";
 
 const ProjectDetails: React.FC = () => {
@@ -27,10 +29,45 @@ const ProjectDetails: React.FC = () => {
   const [previewLinks, setPreviewLinks] = useState<any[] | null>(null);
   const [selectedMethod, setSelectedMethod] = useState("TF-IDF");
   const [threshold, setThreshold] = useState(0.1);
-  const [view, setView] = useState<"graph" | "matrix" | "stats">("graph");
+  const [view, setView] = useState<"graph" | "matrix" | "stats" | "research">(
+    "graph",
+  );
+
+  const viewLabels: Record<string, string> = {
+    graph: "Graph View",
+    matrix: "Matrix View",
+    stats: "Analytics",
+    research: "Research Dashboard",
+  };
+
+  const pageTitle = useMemo(() => {
+    const viewName = viewLabels[view] || "Details";
+    if (project?.name) {
+      return `${project.name} (${viewName}) - Requirements Traceability Tool`;
+    }
+    return `Project Details (${viewName}) - Requirements Traceability Tool`;
+  }, [project?.name, view]);
+
+  const pageDescription = useMemo(() => {
+    if (project?.description) {
+      return project.description;
+    }
+    if (project?.name) {
+      return `Traceability matrix, dependency graph, and NLP experiments for project ${project.name}.`;
+    }
+    return "Explore requirements traceability, dependencies, and semantic links for this project.";
+  }, [project?.name, project?.description]);
+
+  usePageMetadata({
+    title: pageTitle,
+    description: pageDescription,
+  });
+
   const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-  // Requirement Editing & Manual Adding State
+  const [isBatchRunning, setIsBatchRunning] = useState(false);
+  const [impactIds, setImpactIds] = useState<string[]>([]);
+
   const [editingReqId, setEditingId] = useState<string | null>(null);
   const [editReqText, setEditReqText] = useState("");
   const [editReqCustomId, setEditReqCustomId] = useState("");
@@ -59,6 +96,38 @@ const ProjectDetails: React.FC = () => {
       setLinks(l.data);
       setSelectedReqs(new Set());
       setSelectedExps(new Set());
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleBatchRun = async () => {
+    if (
+      !window.confirm(
+        "Run all available algorithms for comparison? This may take a while.",
+      )
+    )
+      return;
+    setIsBatchRunning(true);
+    try {
+      await tracingApi.runBatchTracing(id!, threshold);
+      alert("Batch processing complete! Methods compared.");
+      fetchData();
+    } catch (err) {
+      alert("Batch run failed");
+    } finally {
+      setIsBatchRunning(false);
+    }
+  };
+
+  const analyzeImpact = async (reqId: string) => {
+    try {
+      const res = await tracingApi.getImpact(id!, reqId);
+      setImpactIds(res.data.affected_requirements);
+      setView("graph");
+      alert(
+        `Impact Analysis: ${res.data.affected_requirements.length} requirements potentially affected by changes in this node.`,
+      );
     } catch (err) {
       console.error(err);
     }
@@ -160,6 +229,8 @@ const ProjectDetails: React.FC = () => {
         text: newReqText,
         custom_id: newReqCustomId || `REQ-${requirements.length + 1}`,
         file_name: "Manual",
+        category: (window as any).newReqCategory || "Functional",
+        priority: "Medium",
       });
       setNewReqText("");
       setNewReqCustomId("");
@@ -286,15 +357,23 @@ const ProjectDetails: React.FC = () => {
   };
 
   const nodes = useMemo(() => {
-    return requirements.map((r) => ({
-      id: r._id,
-      data: {
-        label: r.custom_id,
-        fullText: r.text,
-      },
-      position: { x: 0, y: 0 },
-    }));
-  }, [requirements]);
+    return requirements.map((r) => {
+      const isAffected = impactIds.includes(r._id);
+      return {
+        id: r._id,
+        data: {
+          label: r.custom_id,
+          fullText: r.text,
+        },
+        position: { x: 0, y: 0 },
+        style: {
+          border: isAffected ? "3px solid #f97316" : "1px solid #3b82f6",
+          boxShadow: isAffected ? "0 0 15px #fb923c" : "none",
+          backgroundColor: isAffected ? "#fff7ed" : "#ffffff",
+        },
+      };
+    });
+  }, [requirements, impactIds]);
 
   const onConnect = async (params: any) => {
     try {
@@ -326,7 +405,6 @@ const ProjectDetails: React.FC = () => {
   const onEdgeAccept = async (edgeId: string) => {
     try {
       await tracingApi.acceptLink(id!, edgeId);
-      // Remove from preview if it was there
       if (previewLinks) {
         setPreviewLinks(previewLinks.filter((l) => l._id !== edgeId));
       }
@@ -406,7 +484,12 @@ const ProjectDetails: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <div className="flex-1">
-          <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
+            <span className="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full font-bold uppercase tracking-wider">
+              Research Mode
+            </span>
+          </div>
           <p className="text-gray-500 mt-1 max-w-2xl">
             {project.description || "No description"}
           </p>
@@ -450,11 +533,25 @@ const ProjectDetails: React.FC = () => {
                   onClick={() => setView("stats")}
                   className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === "stats" ? "border-b-2 border-blue-600 text-blue-600 font-bold" : "text-gray-500 hover:text-gray-700"}`}
                 >
-                  <BarChart2 size={18} /> Statistics
+                  <BarChart2 size={18} /> Stats
+                </button>
+                <button
+                  onClick={() => setView("research")}
+                  className={`pb-2 px-4 flex items-center gap-2 whitespace-nowrap transition-all ${view === "research" ? "border-b-2 border-blue-600 text-blue-600 font-bold" : "text-gray-500 hover:text-gray-700"}`}
+                >
+                  <Zap size={18} /> Research
                 </button>
               </div>
 
               <div className="pb-2 flex gap-2">
+                {impactIds.length > 0 && (
+                  <button
+                    onClick={() => setImpactIds([])}
+                    className="flex items-center gap-1 text-xs bg-orange-50 text-orange-600 p-1.5 px-3 rounded-lg hover:bg-orange-100 transition font-bold"
+                  >
+                    Clear Impact View
+                  </button>
+                )}
                 {links.length > 0 && (
                   <button
                     onClick={handleDeleteAllLinks}
@@ -462,24 +559,6 @@ const ProjectDetails: React.FC = () => {
                     title="Delete all links"
                   >
                     <Trash2 size={14} /> Delete all links
-                  </button>
-                )}
-                {selectedExps.size > 0 && (
-                  <button
-                    onClick={handleDeleteExpsBatch}
-                    className="flex items-center gap-1 text-xs bg-red-600 text-white p-1.5 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm"
-                  >
-                    <Trash2 size={14} /> Delete selected experiments (
-                    {selectedExps.size})
-                  </button>
-                )}
-                {experiments.length > 0 && (
-                  <button
-                    onClick={handleDeleteAllExperiments}
-                    className="flex items-center gap-1 text-xs bg-red-50 text-red-600 p-1.5 px-3 rounded-lg hover:bg-red-100 transition font-bold"
-                    title="Delete all history"
-                  >
-                    <Trash2 size={14} /> Delete all experiments
                   </button>
                 )}
               </div>
@@ -590,19 +669,12 @@ const ProjectDetails: React.FC = () => {
                           </td>
                         </tr>
                       ))}
-                      {experiments.length === 0 && (
-                        <tr>
-                          <td
-                            colSpan={6}
-                            className="px-4 py-10 text-center text-gray-500 italic"
-                          >
-                            No experiments conducted yet.
-                          </td>
-                        </tr>
-                      )}
                     </tbody>
                   </table>
                 </div>
+              )}
+              {view === "research" && (
+                <ResearchDashboard experiments={experiments} />
               )}
             </div>
           </div>
@@ -611,7 +683,7 @@ const ProjectDetails: React.FC = () => {
         <div className="space-y-6">
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-              <Upload size={20} /> Upload artifacts
+              <Upload size={20} /> Data Import
             </h2>
             <div className="border-2 border-dashed border-gray-200 rounded-lg p-4 text-center hover:border-blue-300 transition-colors cursor-pointer relative">
               <input
@@ -624,7 +696,7 @@ const ProjectDetails: React.FC = () => {
               <div className="flex flex-col items-center">
                 <Upload className="text-gray-400 mb-2" size={32} />
                 <p className="text-sm text-gray-500">
-                  {uploadFile ? uploadFile.name : "Click or drag file (.txt)"}
+                  {uploadFile ? uploadFile.name : "Upload artifact (.txt)"}
                 </p>
               </div>
             </div>
@@ -633,18 +705,18 @@ const ProjectDetails: React.FC = () => {
               disabled={!uploadFile}
               className="mt-4 w-full bg-blue-600 text-white p-2 rounded font-bold disabled:bg-gray-300 hover:bg-blue-700 transition shadow-sm"
             >
-              Upload
+              Process File
             </button>
           </div>
 
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800">
-              <Play size={20} /> Run tracing
+              <Zap size={20} /> Scientific Control
             </h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Method
+                  Tracing Algorithm
                 </label>
                 <select
                   value={selectedMethod}
@@ -652,55 +724,49 @@ const ProjectDetails: React.FC = () => {
                   className="w-full border rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none"
                 >
                   <option value="TF-IDF">TF-IDF analysis</option>
-                  <option value="LSA">LSA (latent semantic)</option>
-                  <option value="BERT">BERT (semantic transformer)</option>
+                  <option value="BERT">BERT (Transformer)</option>
+                  <option value="Structural (AOC)">Structural (AOC)</option>
+                  <option value="Hybrid (BERT+AOC)">
+                    Hybrid (Semantic+Struct)
+                  </option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1 flex justify-between items-center">
-                  <span>Similarity threshold (0-1)</span>
+                  <span>Threshold</span>
                   <input
                     type="number"
                     step="0.01"
                     value={threshold}
                     onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                    className={`w-24 border rounded p-1 text-center font-bold outline-none transition-all ${
-                      threshold < 0 || threshold > 1 || isNaN(threshold)
-                        ? "border-red-500 text-red-600 focus:ring-red-500 bg-red-50"
-                        : "border-gray-200 text-blue-600 focus:ring-blue-500"
-                    }`}
+                    className="w-20 border rounded p-1 text-center font-bold"
                   />
                 </label>
                 <input
                   type="range"
-                  step="0.001"
+                  step="0.01"
                   min="0"
                   max="1"
-                  value={
-                    isNaN(threshold)
-                      ? 0
-                      : threshold > 1
-                        ? 1
-                        : threshold < 0
-                          ? 0
-                          : threshold
-                  }
+                  value={threshold}
                   onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                  className="w-full"
                 />
-                {(threshold < 0 || threshold > 1) && (
-                  <p className="text-red-500 text-[10px] mt-1 font-bold">
-                    Value must be between 0 and 1
-                  </p>
-                )}
               </div>
-              <button
-                onClick={handleRunTracing}
-                disabled={threshold < 0 || threshold > 1 || isNaN(threshold)}
-                className="w-full bg-green-600 text-white p-2 rounded font-bold hover:bg-green-700 transition shadow-sm disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-500"
-              >
-                Run algorithm
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={handleRunTracing}
+                  className="bg-green-600 text-white p-2 rounded font-bold hover:bg-green-700 transition shadow-sm"
+                >
+                  Run Single
+                </button>
+                <button
+                  onClick={handleBatchRun}
+                  disabled={isBatchRunning}
+                  className="bg-blue-600 text-white p-2 rounded font-bold hover:bg-blue-700 transition shadow-sm disabled:bg-gray-400"
+                >
+                  {isBatchRunning ? "Running..." : "Batch Run"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -708,62 +774,51 @@ const ProjectDetails: React.FC = () => {
 
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-            <span>Requirement details</span>
-            <span className="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-              {requirements.length}
-            </span>
-          </h2>
-          <div className="flex gap-2">
-            {selectedReqs.size > 0 && (
-              <button
-                onClick={handleDeleteSelected}
-                className="flex items-center gap-1 text-sm bg-red-600 text-white p-2 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm animate-in fade-in zoom-in duration-200"
-              >
-                <Trash2 size={16} /> Delete selected ({selectedReqs.size})
-              </button>
-            )}
-            {requirements.length > 0 && (
-              <button
-                onClick={handleDeleteAllRequirements}
-                className="flex items-center gap-1 text-sm bg-red-50 text-red-600 p-2 px-3 rounded-lg hover:bg-red-100 transition font-bold"
-              >
-                <Trash2 size={16} /> Delete all
-              </button>
-            )}
-            <button
-              onClick={() => setShowAddForm(!showAddForm)}
-              className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
-            >
-              <Plus size={16} /> Add requirement
-            </button>
-          </div>
+          <h2 className="text-xl font-bold text-gray-800">Requirement Base</h2>
+          <button
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
+          >
+            <Plus size={16} /> Add Manually
+          </button>
         </div>
 
         {showAddForm && (
           <form
             onSubmit={handleAddManual}
-            className="mb-6 p-6 border-2 border-blue-100 rounded-xl bg-blue-50/20 space-y-4 animate-in fade-in slide-in-from-top-4 duration-300"
+            className="mb-6 p-6 border-2 border-blue-100 rounded-xl bg-blue-50/20 space-y-4"
           >
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
               <div className="md:col-span-1">
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
-                  ID (optional)
+                  ID
                 </label>
                 <input
-                  className="w-full border p-2 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="e.g. REQ-001"
+                  className="w-full border p-2 rounded-lg bg-white"
                   value={newReqCustomId}
                   onChange={(e) => setNewReqCustomId(e.target.value)}
                 />
               </div>
-              <div className="md:col-span-3">
+              <div className="md:col-span-1">
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
-                  Requirement text
+                  Category
+                </label>
+                <select
+                  className="w-full border p-2 rounded-lg bg-white"
+                  onChange={(e) =>
+                    ((window as any).newReqCategory = e.target.value)
+                  }
+                >
+                  <option value="Functional">Functional</option>
+                  <option value="Non-functional">Non-functional</option>
+                </select>
+              </div>
+              <div className="md:col-span-4">
+                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">
+                  Text content
                 </label>
                 <input
-                  className="w-full border p-2 rounded-lg bg-white outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter requirement content..."
+                  className="w-full border p-2 rounded-lg bg-white"
                   value={newReqText}
                   onChange={(e) => setNewReqText(e.target.value)}
                   required
@@ -772,17 +827,10 @@ const ProjectDetails: React.FC = () => {
             </div>
             <div className="flex justify-end gap-2">
               <button
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-medium"
-              >
-                Cancel
-              </button>
-              <button
                 type="submit"
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 shadow-sm transition"
+                className="px-6 py-2 bg-blue-600 text-white rounded-lg font-bold"
               >
-                Save requirement
+                Save
               </button>
             </div>
           </form>
@@ -792,78 +840,46 @@ const ProjectDetails: React.FC = () => {
           {requirements.map((r) => (
             <div
               key={r._id}
-              className="p-4 border border-gray-100 rounded-lg hover:border-blue-200 hover:bg-blue-50/30 transition-all group shadow-sm bg-white relative flex flex-col justify-between"
+              className={`p-4 border rounded-lg transition-all group shadow-sm bg-white relative flex flex-col justify-between ${impactIds.includes(r._id) ? "ring-2 ring-orange-500 bg-orange-50 border-orange-200" : "border-gray-100 hover:border-blue-200"}`}
             >
-              {editingReqId === r._id ? (
-                <div className="space-y-2">
-                  <input
-                    className="w-full border p-1.5 text-sm font-bold rounded bg-white"
-                    value={editReqCustomId}
-                    onChange={(e) => setEditReqCustomId(e.target.value)}
-                  />
-                  <textarea
-                    className="w-full border p-1.5 text-sm rounded h-28 bg-white"
-                    value={editReqText}
-                    onChange={(e) => setEditReqText(e.target.value)}
-                  />
-                  <div className="flex justify-end gap-2 pt-1">
-                    <button
-                      onClick={handleUpdateReq}
-                      className="flex items-center gap-1 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold"
-                    >
-                      <Check size={14} /> Save
-                    </button>
-                    <button
-                      onClick={() => setEditingId(null)}
-                      className="flex items-center gap-1 bg-gray-200 text-gray-700 px-3 py-1 rounded text-xs font-bold"
-                    >
-                      <X size={14} /> Cancel
-                    </button>
-                  </div>
+              <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  onClick={() => startEditReq(r)}
+                  className="p-1.5 text-gray-400 hover:text-blue-600"
+                >
+                  <Edit2 size={14} />
+                </button>
+                <button
+                  onClick={() => handleDeleteReq(r._id)}
+                  className="p-1.5 text-gray-400 hover:text-red-600"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+              <div className="pl-2">
+                <div className="font-bold text-blue-600 mb-1 flex justify-between items-center pr-10">
+                  <span>{r.custom_id}</span>
+                  <span
+                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${r.category === "Non-functional" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}
+                  >
+                    {r.category}
+                  </span>
                 </div>
-              ) : (
-                <>
-                  <div className="absolute top-2 left-2 z-10">
-                    <input
-                      type="checkbox"
-                      checked={selectedReqs.has(r._id)}
-                      onChange={() => toggleSelect(r._id)}
-                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                    />
-                  </div>
-                  <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={() => startEditReq(r)}
-                      className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-white rounded shadow-sm border border-transparent hover:border-blue-100 transition"
-                      title="Edit"
-                    >
-                      <Edit2 size={14} />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteReq(r._id)}
-                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-white rounded shadow-sm border border-transparent hover:border-red-100 transition"
-                      title="Delete"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                  <div className="pl-6">
-                    <div className="font-bold text-blue-600 mb-2 flex justify-between items-center pr-10">
-                      <span>{r.custom_id}</span>
-                    </div>
-                    <div className="text-sm text-gray-700 leading-relaxed line-clamp-4 group-hover:line-clamp-none transition-all">
-                      {r.text}
-                    </div>
-                  </div>
-                </>
-              )}
+                <div className="text-[10px] text-gray-400 mb-2">
+                  Priority: {r.priority} | v{r.version}
+                </div>
+                <div className="text-sm text-gray-700 leading-relaxed line-clamp-3 group-hover:line-clamp-none">
+                  {r.text}
+                </div>
+                <button
+                  onClick={() => analyzeImpact(r._id)}
+                  className="mt-4 text-[10px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 uppercase tracking-widest border border-orange-200 p-1.5 px-3 rounded hover:bg-orange-100 transition-colors"
+                >
+                  <Share2 size={12} /> Impact Analysis
+                </button>
+              </div>
             </div>
           ))}
-          {requirements.length === 0 && (
-            <p className="text-gray-500 italic col-span-full py-10 text-center bg-gray-50 rounded-xl border border-dashed border-gray-200">
-              No requirements loaded yet.
-            </p>
-          )}
         </div>
       </div>
     </div>

@@ -107,7 +107,6 @@ const SmartEdge = ({
     targetPosition: targetPos,
   });
 
-  // Use styling from props or calculate based on score
   const score = data?.score || parseFloat(label?.toString() || "0.5");
   const strokeWidth = style?.strokeWidth || 1 + score * 4;
   const stroke =

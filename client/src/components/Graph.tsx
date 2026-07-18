@@ -45,11 +45,9 @@ const Flow: React.FC<GraphProps> = ({
   const [hoveredNodeText, setHoveredNodeText] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
 
-  // Memoize nodeTypes and edgeTypes to prevent React Flow warnings
   const nodeTypes = useMemo(() => ({ traceable: TraceableNode }), []);
   const edgeTypes = useMemo(() => ({ smart: SmartEdge }), []);
 
-  // Update nodes and edges when initial props change
   useEffect(() => {
     if (initialNodes.length > 0) {
       const formattedNodes = initialNodes.map((n) => ({
@@ -93,7 +91,6 @@ const Flow: React.FC<GraphProps> = ({
     }
   }, [initialNodes, initialEdges, onEdgeDelete, onEdgeAccept, isInitialized]);
 
-  // Handle automatic layout after nodes are measured
   useEffect(() => {
     const allMeasured =
       nodes.length > 0 && nodes.every((n) => n.width && n.height);

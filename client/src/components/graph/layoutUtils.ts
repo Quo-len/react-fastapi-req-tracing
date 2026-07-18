@@ -43,8 +43,6 @@ export const getDagreLayout = (
 };
 
 export const getForceLayout = (nodes: Node[], edges: Edge[]) => {
-  // Create copies of nodes and edges to prevent D3 from mutating the originals
-  // in a way that React Flow doesn't understand (e.g., source/target becoming objects)
   const simulationNodes = nodes.map((n) => ({
     ...n,
     x: n.position.x,
@@ -66,7 +64,6 @@ export const getForceLayout = (nodes: Node[], edges: Edge[]) => {
     .force("collide", d3.forceCollide().radius(140))
     .stop();
 
-  // Run simulation synchronously
   for (let i = 0; i < 300; ++i) simulation.tick();
 
   const layoutedNodes = nodes.map((node, index) => {
@@ -77,7 +74,6 @@ export const getForceLayout = (nodes: Node[], edges: Edge[]) => {
     };
   });
 
-  // Return the original edges, or a copy that ensures source/target remain strings
   const layoutedEdges = edges.map((e) => ({ ...e }));
 
   return { nodes: layoutedNodes, edges: layoutedEdges };

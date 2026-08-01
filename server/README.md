@@ -69,12 +69,29 @@ Once the server is running, you can access the interactive API docs:
 
 ## ⚙️ Environment Variables
 
-Create a `.env` file in the `server` directory:
+Create a `.env` file in the `server` directory (or copy `.env.example`):
+
+```bash
+cp .env.example .env
+```
 
 ```env
+# Database connection string (PostgreSQL with asyncpg)
 DATABASE_URL=postgresql+asyncpg://postgres:password@localhost:5432/traceability_db
-SECRET_KEY=your_super_secret_key
+
+# Security & JWT Authentication
+SECRET_KEY=your_super_secret_key_change_in_production
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
-HF_TOKEN=your_huggingface_token (optional, for BERT models)
+
+# Hugging Face Access Token (optional, for gated models or higher rate limits)
+HF_TOKEN=your_huggingface_token_here
 ```
+
+| Variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `DATABASE_URL` | Yes | `postgresql+asyncpg://postgres:password@localhost:5432/traceability_db` | Async PostgreSQL database connection URL |
+| `SECRET_KEY` | Yes | `your-secret-key-change-in-production` | Secret key for signing JWT tokens |
+| `ALGORITHM` | No | `HS256` | JWT signing algorithm |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | No | `30` | JWT token lifetime in minutes |
+| `HF_TOKEN` | No | _None_ | Hugging Face token for downloading transformer models |

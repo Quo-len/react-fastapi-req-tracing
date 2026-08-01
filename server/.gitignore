@@ -21,6 +21,9 @@ site_build
 venv
 docs.zip
 archive.zip
+.env
+.env.*
+!.env.example
 
 # vim temporary files
 *~

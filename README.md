@@ -53,6 +53,7 @@ cd server
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env      # Configure database and secrets
 uvicorn main:app --reload
 ```
 
@@ -60,6 +61,7 @@ uvicorn main:app --reload
 ```bash
 cd client
 npm install
+cp .env.example .env      # Configure backend API URL
 npm run dev
 ```
 

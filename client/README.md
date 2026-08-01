@@ -42,10 +42,19 @@ npm run dev
 npm run build
 ```
 
-## ⚙️ Configuration
+## ⚙️ Environment Variables
 
-Create a `.env` file in the `client` directory (if not present):
+Create a `.env` file in the `client` directory (or copy `.env.example`):
+
+```bash
+cp .env.example .env
+```
 
 ```env
+# Backend API Base URL
 VITE_API_URL=http://localhost:8000
 ```
+
+| Variable       | Required | Default                 | Description                             |
+| :------------- | :------- | :---------------------- | :-------------------------------------- |
+| `VITE_API_URL` | No       | `http://localhost:8000` | Base URL of the FastAPI backend service |

@@ -544,6 +544,23 @@ const ProjectDetails: React.FC = () => {
               </div>
 
               <div className="pb-2 flex gap-2">
+                {view === "stats" && selectedExps.size > 0 && (
+                  <button
+                    onClick={handleDeleteExpsBatch}
+                    className="flex items-center gap-1 text-xs bg-red-600 text-white p-1.5 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm"
+                  >
+                    <Trash2 size={14} /> Delete selected ({selectedExps.size})
+                  </button>
+                )}
+                {view === "stats" && experiments.length > 0 && (
+                  <button
+                    onClick={handleDeleteAllExperiments}
+                    className="flex items-center gap-1 text-xs bg-red-50 text-red-600 p-1.5 px-3 rounded-lg hover:bg-red-100 transition font-bold"
+                    title="Delete all experiments"
+                  >
+                    <Trash2 size={14} /> Delete all experiments
+                  </button>
+                )}
                 {impactIds.length > 0 && (
                   <button
                     onClick={() => setImpactIds([])}
@@ -774,13 +791,37 @@ const ProjectDetails: React.FC = () => {
 
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-gray-800">Requirement Base</h2>
-          <button
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
-          >
-            <Plus size={16} /> Add Manually
-          </button>
+          <h2 className="text-xl font-bold text-gray-800">
+            Requirement Base{" "}
+            <span className="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+              {requirements.length}
+            </span>
+          </h2>
+          <div className="flex gap-2">
+            {selectedReqs.size > 0 && (
+              <button
+                onClick={handleDeleteSelected}
+                className="flex items-center gap-1 text-sm bg-red-600 text-white p-2 px-3 rounded-lg hover:bg-red-700 transition font-bold shadow-sm"
+              >
+                <Trash2 size={16} /> Delete selected ({selectedReqs.size})
+              </button>
+            )}
+            {requirements.length > 0 && (
+              <button
+                onClick={handleDeleteAllRequirements}
+                className="flex items-center gap-1 text-sm bg-red-50 text-red-600 p-2 px-3 rounded-lg hover:bg-red-100 transition font-bold"
+                title="Delete all requirements"
+              >
+                <Trash2 size={16} /> Delete All
+              </button>
+            )}
+            <button
+              onClick={() => setShowAddForm(!showAddForm)}
+              className="flex items-center gap-1 text-sm bg-blue-50 text-blue-600 p-2 px-3 rounded-lg hover:bg-blue-100 transition font-bold"
+            >
+              <Plus size={16} /> Add Manually
+            </button>
+          </div>
         </div>
 
         {showAddForm && (
@@ -842,42 +883,85 @@ const ProjectDetails: React.FC = () => {
               key={r._id}
               className={`p-4 border rounded-lg transition-all group shadow-sm bg-white relative flex flex-col justify-between ${impactIds.includes(r._id) ? "ring-2 ring-orange-500 bg-orange-50 border-orange-200" : "border-gray-100 hover:border-blue-200"}`}
             >
-              <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button
-                  onClick={() => startEditReq(r)}
-                  className="p-1.5 text-gray-400 hover:text-blue-600"
-                >
-                  <Edit2 size={14} />
-                </button>
-                <button
-                  onClick={() => handleDeleteReq(r._id)}
-                  className="p-1.5 text-gray-400 hover:text-red-600"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-              <div className="pl-2">
-                <div className="font-bold text-blue-600 mb-1 flex justify-between items-center pr-10">
-                  <span>{r.custom_id}</span>
-                  <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${r.category === "Non-functional" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}
-                  >
-                    {r.category}
-                  </span>
+              {editingReqId === r._id ? (
+                <div className="space-y-2">
+                  <input
+                    className="w-full border p-1.5 text-sm font-bold rounded bg-white"
+                    value={editReqCustomId}
+                    onChange={(e) => setEditReqCustomId(e.target.value)}
+                    placeholder="ID"
+                  />
+                  <textarea
+                    className="w-full border p-1.5 text-sm rounded h-28 bg-white"
+                    value={editReqText}
+                    onChange={(e) => setEditReqText(e.target.value)}
+                    placeholder="Requirement text..."
+                  />
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      onClick={handleUpdateReq}
+                      className="flex items-center gap-1 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-green-700 transition"
+                    >
+                      <Check size={14} /> Save
+                    </button>
+                    <button
+                      onClick={() => setEditingId(null)}
+                      className="flex items-center gap-1 bg-gray-200 text-gray-700 px-3 py-1 rounded text-xs font-bold hover:bg-gray-300 transition"
+                    >
+                      <X size={14} /> Cancel
+                    </button>
+                  </div>
                 </div>
-                <div className="text-[10px] text-gray-400 mb-2">
-                  Priority: {r.priority} | v{r.version}
-                </div>
-                <div className="text-sm text-gray-700 leading-relaxed line-clamp-3 group-hover:line-clamp-none">
-                  {r.text}
-                </div>
-                <button
-                  onClick={() => analyzeImpact(r._id)}
-                  className="mt-4 text-[10px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 uppercase tracking-widest border border-orange-200 p-1.5 px-3 rounded hover:bg-orange-100 transition-colors"
-                >
-                  <Share2 size={12} /> Impact Analysis
-                </button>
-              </div>
+              ) : (
+                <>
+                  <div className="absolute top-2 left-2 z-10">
+                    <input
+                      type="checkbox"
+                      checked={selectedReqs.has(r._id)}
+                      onChange={() => toggleSelect(r._id)}
+                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    />
+                  </div>
+                  <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => startEditReq(r)}
+                      className="p-1.5 text-gray-400 hover:text-blue-600"
+                      title="Edit"
+                    >
+                      <Edit2 size={14} />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteReq(r._id)}
+                      className="p-1.5 text-gray-400 hover:text-red-600"
+                      title="Delete"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                  <div className="pl-6">
+                    <div className="font-bold text-blue-600 mb-1 flex justify-between items-center pr-10">
+                      <span>{r.custom_id}</span>
+                      <span
+                        className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${r.category === "Non-functional" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}
+                      >
+                        {r.category}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-gray-400 mb-2">
+                      Priority: {r.priority} | v{r.version}
+                    </div>
+                    <div className="text-sm text-gray-700 leading-relaxed line-clamp-3 group-hover:line-clamp-none">
+                      {r.text}
+                    </div>
+                    <button
+                      onClick={() => analyzeImpact(r._id)}
+                      className="mt-4 text-[10px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 uppercase tracking-widest border border-orange-200 p-1.5 px-3 rounded hover:bg-orange-100 transition-colors"
+                    >
+                      <Share2 size={12} /> Impact Analysis
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </div>

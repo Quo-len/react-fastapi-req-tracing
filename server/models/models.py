@@ -32,11 +32,10 @@ class Requirement(Base):
     project_id = Column(String, nullable=False)
     file_name = Column(String, nullable=False)
     
-    # New fields for Master's Thesis
-    category = Column(String, default="Functional") # Functional, Non-functional, etc.
+    category = Column(String, default="Functional") 
     priority = Column(String, default="Medium")
-    structured_data = Column(Text, nullable=True) # JSON string for AOC (Action-Object-Condition)
-    parent_id = Column(String, nullable=True) # For hierarchical tracing
+    structured_data = Column(Text, nullable=True) 
+    parent_id = Column(String, nullable=True) 
     version = Column(String, default="1.0.0")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

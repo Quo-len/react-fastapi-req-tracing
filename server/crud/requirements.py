@@ -10,7 +10,6 @@ async def get_requirements(db: AsyncSession, project_id: str) -> List[Requiremen
     return list(result.scalars().all())
 
 async def create_requirement(db: AsyncSession, project_id: str, custom_id: str, text: str, file_name: str, category: str = "Functional", priority: str = "Medium") -> Requirement:
-    # Auto-structure for Master's Thesis
     structured = structure_requirement(text)
     
     req = Requirement(

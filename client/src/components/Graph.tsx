@@ -12,7 +12,6 @@ import ReactFlow, {
   type Edge,
   type Connection,
   addEdge as rfAddEdge,
-  MarkerType,
   SelectionMode,
   ConnectionMode,
 } from "reactflow";

@@ -330,7 +330,6 @@ def hybrid_trace(reqs, threshold=0.4, alpha=0.6):
     print(f"\n{'#'*30}\n### HYBRID (SEMANTIC+STRUCTURAL) TRACE START\n{'#'*30}")
     start_time = time.time()
     
-    # Get BERT scores first
     model = get_bert_model()
     texts = [r.text for r in reqs]
     embeddings = model.encode(texts)
@@ -344,7 +343,6 @@ def hybrid_trace(reqs, threshold=0.4, alpha=0.6):
             b_score = float(bert_sim[i][j])
             s_score = calculate_structural_similarity(reqs[i].structured_data, reqs[j].structured_data)
             
-            # Weighted average
             final_score = (alpha * b_score) + ((1 - alpha) * s_score)
             
             if final_score >= threshold:

@@ -51,7 +51,6 @@ class RAEExtractor:
                 role = r
                 break
         
-        # Simple split logic for Role-Action-Entity
         words = text_lower.split()
         action = words[1] if len(words) > 1 else "unknown"
         entity = " ".join(words[2:4]) if len(words) > 3 else "unknown"

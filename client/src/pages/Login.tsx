@@ -1,12 +1,19 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authApi } from "../api/api";
+import { usePageMetadata } from "../hooks/usePageMetadata";
 
 interface LoginProps {
   onLogin: (token: string) => void;
 }
 
 const Login: React.FC<LoginProps> = ({ onLogin }) => {
+  usePageMetadata({
+    title: "Login - Requirements Traceability Tool",
+    description:
+      "Log in to your Requirements Traceability Tool account to manage projects, run traceability algorithms, and analyze requirement matrices.",
+  });
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");

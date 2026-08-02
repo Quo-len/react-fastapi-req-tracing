@@ -1,8 +1,15 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { authApi } from "../api/api";
+import { usePageMetadata } from "../hooks/usePageMetadata";
 
 const Register: React.FC = () => {
+  usePageMetadata({
+    title: "Register - Requirements Traceability Tool",
+    description:
+      "Create a new account for the Requirements Traceability Tool to start tracking requirement relationships and running NLP models.",
+  });
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");

@@ -112,6 +112,7 @@ function App() {
               }
             />
             <Route path="/" element={<Navigate to="/projects" />} />
+            <Route path="*" element={<Navigate to="/projects" replace />} />
           </Routes>
         </main>
 

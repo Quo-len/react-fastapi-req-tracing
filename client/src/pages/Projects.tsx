@@ -2,8 +2,15 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { projectApi } from "../api/api";
 import { Trash2, Edit2, Plus } from "lucide-react";
+import { usePageMetadata } from "../hooks/usePageMetadata";
 
 const Projects: React.FC = () => {
+  usePageMetadata({
+    title: "Projects - Requirements Traceability Tool",
+    description:
+      "Manage software projects, upload requirement artifacts, and monitor traceability experiments and matrices.",
+  });
+
   const [projects, setProjects] = useState<any[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");

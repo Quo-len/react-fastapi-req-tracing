@@ -62,20 +62,51 @@ def structure_requirement(text: str, variant: str = "AOC") -> str:
     structure = extractor.extract(text)
     return json.dumps(structure, ensure_ascii=False)
 
+def calculate_field_similarity(val1: Optional[str], val2: Optional[str]) -> float:
+    if not val1 or not val2: 
+        return 0.0
+    s1, s2 = val1.strip().lower(), val2.strip().lower()
+    if s1 == s2: 
+        return 1.0
+    if s1 in s2 or s2 in s1:
+        return 0.8
+    # Token-level Jaccard similarity
+    t1 = set(re.findall(r'\w+', s1))
+    t2 = set(re.findall(r'\w+', s2))
+    if not t1 or not t2:
+        return 0.0
+    intersection = t1.intersection(t2)
+    union = t1.union(t2)
+    jaccard = len(intersection) / len(union)
+    # Stem prefix matching for Ukrainian/English inflections
+    stems1 = {w[:4] for w in t1 if len(w) >= 3}
+    stems2 = {w[:4] for w in t2 if len(w) >= 3}
+    stem_inter = stems1.intersection(stems2)
+    stem_sim = len(stem_inter) / max(len(stems1.union(stems2)), 1)
+    return max(jaccard, stem_sim * 0.75)
+
 def calculate_structural_similarity(struct1_json: str, struct2_json: str) -> float:
-    if not struct1_json or not struct2_json: return 0.0
+    if not struct1_json or not struct2_json: 
+        return 0.0
     try:
-        s1, s2 = json.loads(struct1_json), json.loads(struct2_json)
-        if s1.get("variant") != s2.get("variant"): return 0.0
+        s1 = json.loads(struct1_json) if isinstance(struct1_json, str) else struct1_json
+        s2 = json.loads(struct2_json) if isinstance(struct2_json, str) else struct2_json
         
         score = 0.0
-        if s1.get("variant") == "AOC":
-            weights = {"action": 0.4, "object": 0.4, "condition": 0.2}
+        v1 = s1.get("variant", "AOC")
+        v2 = s2.get("variant", "AOC")
+        
+        if v1 == "AOC" or v2 == "AOC":
+            weights = {"action": 0.35, "object": 0.45, "condition": 0.20}
             for k, w in weights.items():
-                if s1.get(k) == s2.get(k) and s1.get(k): score += w
+                sim_k = calculate_field_similarity(s1.get(k), s2.get(k))
+                score += w * sim_k
         else: # RAE
-            weights = {"role": 0.2, "action": 0.4, "entity": 0.4}
+            weights = {"role": 0.20, "action": 0.40, "entity": 0.40}
             for k, w in weights.items():
-                if s1.get(k) == s2.get(k) and s1.get(k): score += w
-        return score
-    except: return 0.0
+                sim_k = calculate_field_similarity(s1.get(k), s2.get(k))
+                score += w * sim_k
+        return min(max(score, 0.0), 1.0)
+    except: 
+        return 0.0
+

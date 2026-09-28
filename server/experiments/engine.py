@@ -80,7 +80,8 @@ class ExperimentEngine:
 
             sim_act = cosine_similarity(act_emb)
             sim_obj = cosine_similarity(obj_emb)
-            sim_a_c = np.maximum(cosine_similarity(act_emb, cond_emb), cosine_similarity(cond_emb, act_emb).T)
+            m_ac = cosine_similarity(act_emb, cond_emb)
+            sim_a_c = np.maximum(m_ac, m_ac.T)
 
             # Компонентно-блокова матриця меж: локальна когезія та міжкомпонентні інтерфейси
             comp_bound = np.zeros((n, n))
@@ -138,7 +139,8 @@ class ExperimentEngine:
             sim_txt = cosine_similarity(text_emb)
             sim_obj = cosine_similarity(obj_emb)
             sim_act = cosine_similarity(act_emb)
-            sim_a_c = np.maximum(cosine_similarity(act_emb, cond_emb), cosine_similarity(cond_emb, act_emb).T)
+            m_ac = cosine_similarity(act_emb, cond_emb)
+            sim_a_c = np.maximum(m_ac, m_ac.T)
 
             comp_bound = np.zeros((n, n))
             for i in range(n):

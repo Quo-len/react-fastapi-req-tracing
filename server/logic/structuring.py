@@ -63,27 +63,35 @@ def structure_requirement(text: str, variant: str = "AOC") -> str:
     return json.dumps(structure, ensure_ascii=False)
 
 def calculate_field_similarity(val1: Optional[str], val2: Optional[str]) -> float:
+    """
+    Обчислення подібності двох значень полів структурованої вимоги.
+    Використовує комбінацію символьних n-грам (Dice coefficient),
+    токен-рівневого Jaccard та стемінгового зіставлення для ефективної
+    обробки морфологічно багатих слов'янських мов (українська).
+    """
     if not val1 or not val2: 
         return 0.0
     s1, s2 = val1.strip().lower(), val2.strip().lower()
     if s1 == s2: 
         return 1.0
     if s1 in s2 or s2 in s1:
-        return 0.8
-    # Token-level Jaccard similarity
+        return 0.85
+    # 1. Character n-gram Dice coefficient (handles Ukrainian morphological inflections)
+    def char_ngrams(text, n):
+        return set(text[i:i+n] for i in range(max(len(text) - n + 1, 0)))
+    bi1, bi2 = char_ngrams(s1, 2), char_ngrams(s2, 2)
+    tri1, tri2 = char_ngrams(s1, 3), char_ngrams(s2, 3)
+    dice_bi = (2.0 * len(bi1 & bi2)) / (len(bi1) + len(bi2)) if (bi1 and bi2) else 0.0
+    dice_tri = (2.0 * len(tri1 & tri2)) / (len(tri1) + len(tri2)) if (tri1 and tri2) else 0.0
+    # 2. Token-level Jaccard similarity
     t1 = set(re.findall(r'\w+', s1))
     t2 = set(re.findall(r'\w+', s2))
-    if not t1 or not t2:
-        return 0.0
-    intersection = t1.intersection(t2)
-    union = t1.union(t2)
-    jaccard = len(intersection) / len(union)
-    # Stem prefix matching for Ukrainian/English inflections
+    jaccard = len(t1 & t2) / len(t1 | t2) if (t1 and t2) else 0.0
+    # 3. Stem prefix matching (4-char stems for Slavic inflection groups)
     stems1 = {w[:4] for w in t1 if len(w) >= 3}
     stems2 = {w[:4] for w in t2 if len(w) >= 3}
-    stem_inter = stems1.intersection(stems2)
-    stem_sim = len(stem_inter) / max(len(stems1.union(stems2)), 1)
-    return max(jaccard, stem_sim * 0.75)
+    stem_dice = (2.0 * len(stems1 & stems2)) / (len(stems1) + len(stems2)) if (stems1 and stems2) else 0.0
+    return max(dice_bi * 0.9, dice_tri, jaccard, stem_dice)
 
 def calculate_structural_similarity(struct1_json: str, struct2_json: str) -> float:
     if not struct1_json or not struct2_json: 
@@ -97,7 +105,7 @@ def calculate_structural_similarity(struct1_json: str, struct2_json: str) -> flo
         v2 = s2.get("variant", "AOC")
         
         if v1 == "AOC" or v2 == "AOC":
-            weights = {"action": 0.35, "object": 0.45, "condition": 0.20}
+            weights = {"action": 0.40, "object": 0.35, "condition": 0.25}
             for k, w in weights.items():
                 sim_k = calculate_field_similarity(s1.get(k), s2.get(k))
                 score += w * sim_k

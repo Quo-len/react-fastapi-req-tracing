@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Float, Boolean, DateTime, Text
+from sqlalchemy import Column, String, Float, Boolean, DateTime, Text, Integer
 from database import Base
 
 def generate_uuid():
@@ -58,7 +58,11 @@ class Experiment(Base):
     
     id = Column(String, primary_key=True, index=True, default=generate_uuid)
     project_id = Column(String, nullable=False)
+    name = Column(String, nullable=True)
     method = Column(String, nullable=False)
     threshold = Column(Float, nullable=False)
+    link_count = Column(Integer, nullable=True)
     execution_time = Column(Float, nullable=False)
+    feedback = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+

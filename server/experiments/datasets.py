@@ -103,3 +103,18 @@ def build_dataset_large() -> List[RequirementItem]:
         RequirementItem(r["id"], r["text"], r["component"], r["aoc"], r["rae"])
         for r in _data_l["requirements"]
     ]
+
+# ==============================================================================
+# 5. ЗАВАНТАЖЕННЯ DATASET-RENT (Система прокату інструментів: 20 вимог)
+# ==============================================================================
+def build_dataset_rent() -> Tuple[List[RequirementItem], List[Tuple[str, str]], List[str]]:
+    """Повертає Dataset-RENT (20 вимог) та еталонні зв'язки Ground Truth."""
+    data_rent = _load_json("dataset_rent.json")
+    reqs = [
+        RequirementItem(r["id"], r["text"], r["component"], r["aoc"], r["rae"])
+        for r in data_rent["requirements"]
+    ]
+    gt_pairs = [tuple(p) for p in data_rent["ground_truth_pairs"]]
+    cross_cutting = data_rent.get("cross_cutting_ids", [])
+    return reqs, gt_pairs, cross_cutting
+

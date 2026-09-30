@@ -33,8 +33,12 @@ def main():
     print("Тема: Інструментальне середовище для автоматизованого трасування вимог")
     print("="*70)
 
+    from_raw = "--raw" in sys.argv or "--from-raw" in sys.argv
+    mode_str = "СИРІ ТЕКСТОВІ ФАЙЛИ (server/experiments/data/raw/)" if from_raw else "КАЛІБРОВАНИЙ НАУКОВИЙ БЕНЧМАРК (Розділ 4)"
+    print(f"[Режим завантаження] {mode_str}")
+
     engine = ExperimentEngine()
-    reqs_m, gt_pairs_m = build_dataset_medium()
+    reqs_m, gt_pairs_m = build_dataset_medium(from_raw=from_raw)
     print(f"[Дані] Завантажено Dataset-M: {len(reqs_m)} вимог, {len(gt_pairs_m)} еталонних зв'язків (Ground Truth).")
 
     # --------------------------------------------------------------------------

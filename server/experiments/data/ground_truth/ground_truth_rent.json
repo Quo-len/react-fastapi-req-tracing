@@ -1,0 +1,50 @@
+{
+  "ground_truth_pairs": [
+    [
+      "REQ-R-01",
+      "REQ-R-13"
+    ],
+    [
+      "REQ-R-02",
+      "REQ-R-14"
+    ],
+    [
+      "REQ-R-02",
+      "REQ-R-15"
+    ],
+    [
+      "REQ-R-03",
+      "REQ-R-10"
+    ],
+    [
+      "REQ-R-03",
+      "REQ-R-19"
+    ],
+    [
+      "REQ-R-04",
+      "REQ-R-07"
+    ],
+    [
+      "REQ-R-05",
+      "REQ-R-17"
+    ],
+    [
+      "REQ-R-11",
+      "REQ-R-12"
+    ],
+    [
+      "REQ-R-13",
+      "REQ-R-14"
+    ],
+    [
+      "REQ-R-18",
+      "REQ-R-20"
+    ]
+  ],
+  "cross_cutting_ids": [
+    "REQ-R-03",
+    "REQ-R-05",
+    "REQ-R-13",
+    "REQ-R-18"
+  ]
+}

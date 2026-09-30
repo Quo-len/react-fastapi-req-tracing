@@ -27,6 +27,7 @@ This project implements various Natural Language Processing (NLP) and Informatio
 ```text
 ├── client/          # React frontend application
 ├── server/          # FastAPI backend (Routers, CRUD, Logic, Models)
+│   └── experiments/ # Empirical research suite (Datasets, Engine, Runner)
 ├── testData/        # Sample requirements for testing (RU, UA, EN)
 ├── GEMINI.md        # Detailed project documentation (Ukrainian)
 └── docker-compose.yaml # Infrastructure (PostgreSQL & pgAdmin)
@@ -64,6 +65,27 @@ npm install
 cp .env.example .env      # Configure backend API URL
 npm run dev
 ```
+
+### 4. Running Experimental Evaluation Suite (Chapter 4)
+The project includes an empirical research suite to evaluate and benchmark requirements tracing algorithms against Ground Truth datasets.
+
+To execute all 5 experimental series (A/B testing, $\tau$ & $\alpha$ sensitivity, Change Impact Analysis, component grouping, and scalability stress testing):
+
+```bash
+# 1. Запуск на каліброваному бенчмарку (результати Розділу 4 дипломної роботи):
+python -m server.experiments.run_all
+
+# 2. Запуск з нуля суто на сирих текстових файлах (з каталогу server/experiments/data/raw/):
+python -m server.experiments.run_all --raw
+```
+
+**Структура експериментальних даних:**
+- `server/experiments/data/raw/` — повністю сирі текстові вимоги (`.txt`) без будь-якої ручної структури.
+- `server/experiments/data/ground_truth/` — експертна еталонна розмітка для оцінки точності та повноти.
+
+**Згенеровані артефакти:**
+- Підсумковий звіт за ДСТУ 3008:2015 з таблицями, коментарями та графіками:
+  [`server/experiments/results/EXPERIMENT_RESULTS.md`](server/experiments/results/EXPERIMENT_RESULTS.md)
 
 ## 📄 License
 This project is developed for educational purposes (Coursework).
